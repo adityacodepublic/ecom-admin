@@ -5,7 +5,14 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
-import { ChevronRight, ChevronLeft, ImagePlus, Trash } from "lucide-react";
+import {
+  ChevronRight,
+  ChevronLeft,
+  ChevronUp,
+  ChevronDown,
+  ImagePlus,
+  Trash,
+} from "lucide-react";
 
 interface OrderedImage {
   url: string;
@@ -109,7 +116,8 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
                   disabled={disabled || index === 0}
                   onClick={() => moveImageUp(index)}
                 >
-                  <ChevronLeft className="h-5 w-5" />
+                  <ChevronLeft className="hidden md:block h-5 w-5" />
+                  <ChevronUp className="block md:hidden h-5 w-5" />
                 </Button>
                 <span className="text-sm font-medium min-w-[20px] text-center">
                   {image.order}
@@ -122,7 +130,8 @@ const ImageUpload: React.FC<ImageUploadProps> = ({
                   disabled={disabled || index === sortedImages.length - 1}
                   onClick={() => moveImageDown(index)}
                 >
-                  <ChevronRight className="h-5 w-5" />
+                  <ChevronRight className="hidden md:block h-5 w-5" />
+                  <ChevronDown className="block md:hidden h-5 w-5" />
                 </Button>
               </div>
             )}
