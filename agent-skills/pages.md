@@ -119,7 +119,7 @@ If you have a browser or screenshot tool, preview any single block on the live s
 
 `{{STORE_URL}}/preview/section?page=<home|category|product|custom>&section=<url-encoded block JSON>`
 
-- Include an `"id"` field in the preview JSON (such as `"id": "preview-1"`). Without `"id"`, the preview shows an error even though `PUT` adds ids itself.
+- `"id"` is optional in preview JSON (defaults to `"preview"` if omitted).
 - For `page=category`, add `&categoryId=<id>`. For `page=product`, add `&productId=<id>`.
 - Any `https://` image URL works in `/preview/section`, so you can preview a Billboard layout with placeholder URLs (such as `https://placehold.co/1600x667.png`) before uploading real assets. Upload and replace them with real URLs before `PUT`. Never save placeholder URLs to a live page.
 - Preview checks one block in isolation. It does not check store ownership of `categoryId`, duplicate fixed blocks, or page-reserved data names.

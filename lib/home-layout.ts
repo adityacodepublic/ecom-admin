@@ -151,7 +151,13 @@ export const sectionSettingsSchemas = {
   }),
   custom: z.object({
     title: z.string().optional().describe("Name (only shown in the admin)"),
-    height: z.coerce.number().int().min(80).max(2000).default(400).describe("Starting height (px)"),
+    height: z.coerce
+      .number()
+      .int()
+      .min(80)
+      .max(2000, "Initial placeholder height must be 2000 px or less; the iframe auto-resizes up to 20,000 px after load.")
+      .default(400)
+      .describe("Initial placeholder height (px)"),
     html: z
       .string()
       .min(1, "HTML is required")

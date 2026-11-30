@@ -199,7 +199,12 @@ const formSchema = (type: SectionType) => {
     const custom = sectionSettingsSchemas.custom;
     return custom.extend({
       title: custom.shape.title.superRefine(fieldConfig({ label: "Name", description: "Only shown here in the admin." })),
-      height: custom.shape.height.superRefine(fieldConfig({ label: "Starting height (px)", description: "The frame then fits the content on its own." })),
+      height: custom.shape.height.superRefine(
+        fieldConfig({
+          label: "Initial placeholder height (px)",
+          description: "Used only while loading; the frame then auto-resizes up to 20,000 px.",
+        }),
+      ),
       html: custom.shape.html.superRefine(
         fieldConfig({ fieldType: "code", label: "HTML", description: "Inline <style> and <script>. Do not use vh units (the frame fits the content)." }),
       ),
