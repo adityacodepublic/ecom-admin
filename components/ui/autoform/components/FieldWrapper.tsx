@@ -13,7 +13,8 @@ export const FieldWrapper: React.FC<FieldWrapperProps> = ({
   parsedField,
 }) => {
   if (parsedField.fieldConfig?.fieldType === "hidden") return null;
-  if (parsedField.fieldConfig?.fieldType === "ratioPair") return <>{children}</>;
+  // These fields draw their own label, help and errors.
+  if (parsedField.fieldConfig?.fieldType === "ratioPair" || parsedField.fieldConfig?.fieldType === "slidesPair") return <>{children}</>;
   const isDisabled = DISABLED_LABELS.includes(parsedField.type);
   const hideHelperText = DISABLE_HELPER_TEXT.includes(parsedField.type);
 

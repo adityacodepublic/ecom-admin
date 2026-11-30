@@ -43,7 +43,7 @@ const newSettings = (type: SectionType): Record<string, unknown> => {
   if (type === "carousel")
     return {
       images: [],
-      slides: 1,
+      slides: { desktop: 1, mobile: 1 },
       aspectRatio: { desktop: "2.4:1", mobile: "2:1" },
       fill: false,
       fullWidth: false,

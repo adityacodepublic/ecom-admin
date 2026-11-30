@@ -121,8 +121,31 @@ export const billboardAspectRatioSchema = z
   .optional();
 export type BillboardAspectRatio = z.infer<typeof billboardAspectRatioSchema>;
 
+export const SLIDES_MAX = 6;
+const slideCount = z.coerce.number().int().min(1, "At least 1 slide").max(SLIDES_MAX, `${SLIDES_MAX} slides at most`);
+
+/**
+ * How many slides a billboard shows side by side, per device (`desktop` >= 768px, `mobile` < 768px). A device left
+ * out shows 1. A plain number (the older shape, still accepted) means that many on both devices.
+ */
+export const billboardSlidesSchema = z.preprocess(
+  (v) => (typeof v === "number" || typeof v === "string" ? { desktop: v, mobile: v } : v),
+  z.object({ desktop: slideCount.default(1), mobile: slideCount.default(1) }),
+);
+export type BillboardSlides = z.infer<typeof billboardSlidesSchema>;
+
+/** The narrowest and widest a billboard's `maxWidth` can be (px). */
+export const BILLBOARD_MAX_WIDTH = { min: 320, max: 2000 } as const;
+
 const carouselDisplaySettings = {
-  slides: z.coerce.number().int().min(1).max(3).default(1).describe("Slides shown at once (1-3)"),
+  slides: billboardSlidesSchema.default({ desktop: 1, mobile: 1 }).describe("Slides shown at once, per device (1-6)"),
+  maxWidth: z.coerce
+    .number()
+    .int()
+    .min(BILLBOARD_MAX_WIDTH.min, `Max width must be at least ${BILLBOARD_MAX_WIDTH.min} px`)
+    .max(BILLBOARD_MAX_WIDTH.max, `Max width must be ${BILLBOARD_MAX_WIDTH.max} px or less`)
+    .optional()
+    .describe("Max width (px): the billboard is never wider, and is centred. Ignored with Full width"),
   aspectRatio: billboardAspectRatioSchema.default(DEFAULT_ASPECT_RATIO).describe("Aspect ratio"),
   fill: z.boolean().default(false).describe("Fill image"),
   fullWidth: z.boolean().default(false).describe("Full width"),
