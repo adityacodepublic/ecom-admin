@@ -41,7 +41,7 @@ Required block shape:
 | --- | --- | --- | --- | --- |
 | `settings.html` | string | Yes | None | Self-contained HTML fragment, 1 to 300,000 characters (whole `PUT` request body max 400,000 characters). Do not write `<html>`, `<head>`, or `<body>`. Inline `<script>`, `<style>`, and remote links work. |
 | `settings.title` | string | No | None | Admin-only label. |
-| `settings.height` | integer | No | `400` | Initial height in pixels (`80` to `2000`) before the iframe finishes loading. The iframe auto-resizes to fit content up to 20,000 px. |
+| `settings.height` | integer | No | `400` | Initial placeholder height in pixels (`80` to `2000`) while the iframe loads. Do not set this to a tall page's full height; the iframe auto-resizes to fit content up to 20,000 px. |
 | `settings.data` | object | No | `{}` | Map of up to 10 named server queries resolved into `window.STORE_DATA`. |
 
 ## Sandbox and runtime limits
@@ -93,7 +93,7 @@ Each key in `data` becomes an array on global `STORE_DATA` (also `window.STORE_D
 ## Preview before saving
 
 1. **Test data**: call `GET {{BASE}}/page-layouts/data?data=<url-encoded JSON>`. Add `&categoryId=<id>` for `category` pages or `&productId=<id>` for `product` pages.
-2. **Visual preview (with a browser)**: open `{{STORE_URL}}/preview/section?page=<home|category|product|custom>&section=<url-encoded block JSON>` (add `&categoryId=` or `&productId=` when needed). Include `"id": "preview-1"` in the block JSON. Placeholder `https://` image URLs (such as `https://placehold.co/800x600.png`) work during preview; replace them with real URLs before `PUT`.
+2. **Visual preview (with a browser)**: open `{{STORE_URL}}/preview/section?page=<home|category|product|custom>&section=<url-encoded block JSON>` (add `&categoryId=` or `&productId=` when needed). Placeholder `https://` image URLs (such as `https://placehold.co/800x600.png`) work during preview; replace them with real URLs before `PUT`.
 3. **Without a browser**: verify the data from step 1, keep the HTML simple, tell the user you could not render a visual preview, and ask them to check the live page after saving.
 
 ## Example

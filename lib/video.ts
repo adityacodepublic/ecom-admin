@@ -27,6 +27,8 @@ export type ParsedVideo =
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const VIMEO_ID = /^\d{1,15}$/;
 const DIRECT_VIDEO_EXT = /\.(mp4|webm)$/i;
+const MAX_VIDEO_SECONDS = 86_400; // 24h
+const VIMEO_TIME_HASH = /^#t=((?:\d+h)?(?:\d+m)?(?:\d+s)?|\d+)$/i;
 
 const YOUTUBE_HOSTS = new Set([
   "youtube.com",
@@ -35,6 +37,23 @@ const YOUTUBE_HOSTS = new Set([
   "youtube-nocookie.com",
   "www.youtube-nocookie.com",
 ]);
+
+/** Parses plain seconds ("376") or YouTube duration strings ("28s", "1m30s", "1h2m3s") into whole seconds. */
+function parseTimestampSeconds(raw: string | null): number | null {
+  if (!raw) return null;
+  const s = raw.trim();
+  if (!s) return null;
+
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    return Number.isSafeInteger(n) && n >= 0 && n <= MAX_VIDEO_SECONDS ? n : null;
+  }
+
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i.exec(s);
+  if (!m || (!m[1] && !m[2] && !m[3])) return null;
+  const total = Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
+  return Number.isSafeInteger(total) && total >= 0 && total <= MAX_VIDEO_SECONDS ? total : null;
+}
 
 function extractYouTubeId(u: URL): string | null {
   const host = u.hostname.toLowerCase();
@@ -94,10 +113,16 @@ export function parseVideoUrl(raw: string): ParsedVideo | null {
 
   const ytId = extractYouTubeId(u);
   if (ytId) {
+    const start = parseTimestampSeconds(u.searchParams.get("start")) ?? parseTimestampSeconds(u.searchParams.get("t"));
+    const end = parseTimestampSeconds(u.searchParams.get("end"));
+    const params = new URLSearchParams({ autoplay: "1", rel: "0" });
+    if (start !== null && start > 0) params.set("start", String(start));
+    if (end !== null && end > (start ?? 0)) params.set("end", String(end));
+
     return {
       kind: "youtube",
       id: ytId,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}?${params.toString()}`,
       thumbnailUrl: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
       label: "YouTube",
     };
@@ -105,10 +130,12 @@ export function parseVideoUrl(raw: string): ParsedVideo | null {
 
   const vimeoId = extractVimeoId(u);
   if (vimeoId) {
+    const timeMatch = VIMEO_TIME_HASH.exec(u.hash);
+    const hash = timeMatch && timeMatch[1] ? `#t=${timeMatch[1]}` : "";
     return {
       kind: "vimeo",
       id: vimeoId,
-      embedUrl: `https://player.vimeo.com/video/${vimeoId}?autoplay=1`,
+      embedUrl: `https://player.vimeo.com/video/${vimeoId}?autoplay=1${hash}`,
       thumbnailUrl: null,
       label: "Vimeo",
     };
