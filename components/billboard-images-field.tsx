@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ImagePlus, Pencil } from "lucide-react";
+import { ImagePlus, Pencil, Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import BillboardImageUpload from "@/components/ui/billboard-image-upload";
 import { thumbUrl } from "@/lib/media";
 import type { BillboardImage } from "@/lib/home-layout";
+import { isVideoUrl, parseVideoUrl } from "@/lib/video";
 
 type Ordered = { url: string; order: number; href?: string; width?: number; height?: number };
 
@@ -52,6 +53,9 @@ export const BillboardImagesField = ({ value, onChange, disabled, invalid }: Bil
     const sorted = [...draft].sort((a, b) => a.order - b.order);
     const enriched = await Promise.all(
       sorted.map(async (image) => {
+        if (isVideoUrl(image.url)) {
+          return { url: image.url, href: "" };
+        }
         const dims = image.width && image.height ? { width: image.width, height: image.height } : await probeDimensions(image.url);
         return { url: image.url, href: (image.href ?? "").trim(), ...dims };
       }),
@@ -63,24 +67,43 @@ export const BillboardImagesField = ({ value, onChange, disabled, invalid }: Bil
   return (
     <div className={`flex flex-wrap items-center gap-3 rounded-md border p-2 ${invalid ? "border-destructive" : "border-input"}`}>
       {images.length === 0 ? (
-        <span className="px-1 text-sm text-muted-foreground">No images yet.</span>
+        <span className="px-1 text-sm text-muted-foreground">No slides yet.</span>
       ) : (
         <div className="flex flex-wrap gap-1.5">
-          {images.slice(0, 8).map((image) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={image.url} src={thumbUrl(image.url, 96)} alt="" className="h-12 w-12 rounded object-cover" />
-          ))}
+          {images.slice(0, 8).map((image) => {
+            const video = parseVideoUrl(image.url);
+            if (video) {
+              return (
+                <div
+                  key={image.url}
+                  className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded bg-zinc-900 text-white"
+                >
+                  {video.thumbnailUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={video.thumbnailUrl} alt="" className="h-full w-full object-cover" />
+                  )}
+                  <span className="pointer-events-none absolute flex h-5 w-5 items-center justify-center rounded-full bg-black/70">
+                    <Play className="ml-0.5 h-3 w-3 fill-current" />
+                  </span>
+                </div>
+              );
+            }
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={image.url} src={thumbUrl(image.url, 96)} alt="" className="h-12 w-12 rounded object-cover" />
+            );
+          })}
           {images.length > 8 && <span className="self-center px-1 text-sm text-muted-foreground">+{images.length - 8}</span>}
         </div>
       )}
       <Button type="button" variant="secondary" size="sm" className="ml-auto" disabled={disabled} onClick={show}>
         {images.length === 0 ? <ImagePlus className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}
-        {images.length === 0 ? "Add images" : `Edit images (${images.length})`}
+        {images.length === 0 ? "Add media" : `Edit slides (${images.length})`}
       </Button>
       {open && (
         <Modal
-          title="Billboard images"
-          description="Add images from the library, put them in order, and choose where a click on each one goes."
+          title="Billboard media"
+          description="Add images or video links from the library, put them in order, and choose where a click on each image goes."
           isOpen
           onClose={() => setOpen(false)}
           className="max-h-[90vh] max-w-5xl overflow-y-auto"

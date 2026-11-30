@@ -76,6 +76,12 @@ export async function addImageLink(storeId: string, link: string, copy: boolean)
   return data;
 }
 
+/** Registers a video link (YouTube, Vimeo, or direct .mp4/.webm) in the store's library as a URL-only item. */
+export async function addVideoLink(storeId: string, link: string, name?: string): Promise<MediaItem> {
+  const { data } = await axios.post<MediaItem>(`/api/${storeId}/media`, { url: link, source: "url", ...(name ? { name } : {}) });
+  return data;
+}
+
 export function errorText(e: unknown, fallback = "Something went wrong."): string {
   if (axios.isAxiosError(e)) {
     const d = e.response?.data;

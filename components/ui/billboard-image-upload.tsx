@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import Image from "next/image";
 import { MediaPicker } from "@/components/media/media-picker";
 import type { MediaItem } from "@/lib/media";
-import { ChevronRight, ChevronLeft, ChevronUp, ChevronDown, ImagePlus, Trash } from "lucide-react";
+import { parseVideoUrl } from "@/lib/video";
+import { ChevronRight, ChevronLeft, ChevronUp, ChevronDown, ImagePlus, Play, Trash } from "lucide-react";
 
 interface BillboardOrderedImage {
   url: string;
@@ -86,84 +87,111 @@ const BillboardImageUpload: React.FC<BillboardImageUploadProps> = ({
     <div className="space-y-10 py-2">
       <Button type="button" disabled={disabled} variant="secondary" onClick={() => setPickerOpen(true)}>
         <ImagePlus className="h-4 w-4 mr-2" />
-        Add images
+        Add media
       </Button>
       <MediaPicker
         open={pickerOpen}
         onOpenChange={setPickerOpen}
         multiple
+        allowVideo
         existingUrls={sortedImages.map((i) => i.url)}
         onSelect={onPick}
       />
       <div className="mb-2 mt-5 flex flex-wrap gap-4">
-        {sortedImages.map((image, index) => (
-          <div
-            key={image.url}
-            className="relative w-[400px] rounded-lg overflow-hidden border"
-          >
-            <div className="relative w-full h-[200px]">
-              <div className="z-10 absolute top-2 right-2">
-                <Button
-                  type="button"
-                  onClick={() => onRemove(image.url)}
-                  variant="destructive"
-                  size="sm"
-                  disabled={disabled}
-                >
-                  <Trash className="h-4 w-4" />
-                </Button>
+        {sortedImages.map((image, index) => {
+          const video = parseVideoUrl(image.url);
+          return (
+            <div
+              key={image.url}
+              className="relative w-[400px] rounded-lg overflow-hidden border"
+            >
+              <div className="relative w-full h-[200px]">
+                <div className="z-10 absolute top-2 right-2">
+                  <Button
+                    type="button"
+                    onClick={() => onRemove(image.url)}
+                    variant="destructive"
+                    size="sm"
+                    disabled={disabled}
+                  >
+                    <Trash className="h-4 w-4" />
+                  </Button>
+                </div>
+                {video ? (
+                  <div className="relative flex h-full w-full items-center justify-center bg-zinc-900 text-white">
+                    {video.thumbnailUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={video.thumbnailUrl} alt="Video thumbnail" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="text-sm text-zinc-300">{video.label} video</span>
+                    )}
+                    <span className="pointer-events-none absolute flex h-12 w-12 items-center justify-center rounded-full bg-black/65 text-white shadow">
+                      <Play className="ml-0.5 h-6 w-6 fill-current" />
+                    </span>
+                    <span className="pointer-events-none absolute left-2 top-2 rounded bg-black/75 px-2 py-0.5 text-xs font-medium text-white">
+                      {video.kind === "direct" ? "Video" : `Video · ${video.label}`}
+                    </span>
+                  </div>
+                ) : (
+                  <Image
+                    fill
+                    className="object-cover"
+                    alt="Image"
+                    src={image.url}
+                  />
+                )}
               </div>
-              <Image
-                fill
-                className="object-cover"
-                alt="Image"
-                src={image.url}
-              />
+              {sortedImages.length > 1 && (
+                <div className="h-[40px] flex items-center justify-center gap-2 mt-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="p-2 rounded-lg"
+                    disabled={disabled || index === 0}
+                    onClick={() => moveImageUp(index)}
+                  >
+                    <ChevronLeft className="hidden md:block h-5 w-5" />
+                    <ChevronUp className="block md:hidden h-5 w-5" />
+                  </Button>
+                  <span className="text-sm font-medium min-w-[20px] text-center">
+                    {image.order}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="p-2 rounded-lg"
+                    disabled={disabled || index === sortedImages.length - 1}
+                    onClick={() => moveImageDown(index)}
+                  >
+                    <ChevronRight className="hidden md:block h-5 w-5" />
+                    <ChevronDown className="block md:hidden h-5 w-5" />
+                  </Button>
+                </div>
+              )}
+              {video ? (
+                <div className="p-3 text-xs text-muted-foreground">
+                  Video slides play inline when clicked.
+                </div>
+              ) : (
+                <div className="p-3">
+                  <div className="text-foreground/80 mb-0.5 text-sm">
+                    Destination page (optional)
+                  </div>
+                  <Input
+                    type="text"
+                    placeholder="e.g. https://example.com/product"
+                    value={image.href || ""}
+                    onChange={(e) => onHrefChange(image.url, e.target.value)}
+                    disabled={disabled}
+                    className="text-sm"
+                  />
+                </div>
+              )}
             </div>
-            {sortedImages.length > 1 && (
-              <div className="h-[40px] flex items-center justify-center gap-2 mt-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="p-2 rounded-lg"
-                  disabled={disabled || index === 0}
-                  onClick={() => moveImageUp(index)}
-                >
-                  <ChevronLeft className="hidden md:block h-5 w-5" />
-                  <ChevronUp className="block md:hidden h-5 w-5" />
-                </Button>
-                <span className="text-sm font-medium min-w-[20px] text-center">
-                  {image.order}
-                </span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  className="p-2 rounded-lg"
-                  disabled={disabled || index === sortedImages.length - 1}
-                  onClick={() => moveImageDown(index)}
-                >
-                  <ChevronRight className="hidden md:block h-5 w-5" />
-                  <ChevronDown className="block md:hidden h-5 w-5" />
-                </Button>
-              </div>
-            )}
-            <div className="p-3">
-              <div className="text-foreground/80 mb-0.5 text-sm">
-                Destination page (optional)
-              </div>
-              <Input
-                type="text"
-                placeholder="e.g. https://example.com/product"
-                value={image.href || ""}
-                onChange={(e) => onHrefChange(image.url, e.target.value)}
-                disabled={disabled}
-                className="text-sm"
-              />
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

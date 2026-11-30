@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { format } from "date-fns";
-import { ArrowLeft, Check, ImageOff, Info, Loader2, Search } from "lucide-react";
+import { ArrowLeft, Check, ImageOff, Info, Loader2, Play, Search } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { thumbUrl, usageText, type MediaItem } from "@/lib/media";
 import { errorText } from "@/lib/media-client";
+import { isVideoUrl, parseVideoUrl } from "@/lib/video";
 
 const selectClass =
   "h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
@@ -18,6 +19,7 @@ const selectClass =
 interface Props {
   storeId: string;
   multiple: boolean;
+  allowVideo?: boolean;
   selected: MediaItem[];
   existingUrls: string[];
   onToggle: (item: MediaItem) => void;
@@ -30,7 +32,7 @@ function fetchMediaPage(storeId: string, params: { q: string; sort: string; filt
 }
 
 /** Library tab: the images this store already has. Search, sort, Unused filter, details and delete. */
-export function MediaLibrary({ storeId, multiple, selected, existingUrls, onToggle, onDeleted, onGoUpload }: Props) {
+export function MediaLibrary({ storeId, multiple, allowVideo = false, selected, existingUrls, onToggle, onDeleted, onGoUpload }: Props) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(0);
@@ -99,6 +101,7 @@ export function MediaLibrary({ storeId, multiple, selected, existingUrls, onTogg
 
   const isSelected = (url: string) => selected.findIndex((s) => s.url === url);
   const filtering = q !== "" || filter !== "all";
+  const visibleItems = allowVideo ? items : items.filter((i) => !isVideoUrl(i.url));
 
   const removeFromList = (item: MediaItem) => {
     setItems((cur) => cur.filter((i) => i.id !== item.id));
@@ -158,11 +161,11 @@ export function MediaLibrary({ storeId, multiple, selected, existingUrls, onTogg
           </div>
         )}
 
-        {!failed && !loading && items.length === 0 && (
+        {!failed && !loading && visibleItems.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <ImageOff className="h-10 w-10 text-muted-foreground" />
             {filtering ? (
-              <p className="text-sm text-muted-foreground">No images match.</p>
+              <p className="text-sm text-muted-foreground">No {allowVideo ? "items" : "images"} match.</p>
             ) : (
               <>
                 <p className="text-sm text-muted-foreground">No images yet. Upload your first image.</p>
@@ -174,9 +177,9 @@ export function MediaLibrary({ storeId, multiple, selected, existingUrls, onTogg
           </div>
         )}
 
-        {items.length > 0 && (
+        {visibleItems.length > 0 && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5">
-            {items.map((item) => {
+            {visibleItems.map((item) => {
               const idx = isSelected(item.url);
               const added = existingUrls.includes(item.url);
               return (
@@ -255,9 +258,36 @@ export function MediaLibrary({ storeId, multiple, selected, existingUrls, onTogg
   );
 }
 
-/** Small square picture. Falls back to an icon when the file is gone. */
+/** Small square picture (or video thumbnail + badge). Falls back to an icon when the file is gone. */
 function Thumb({ url }: { url: string }) {
   const [broken, setBroken] = useState(false);
+  const video = parseVideoUrl(url);
+
+  if (video) {
+    return (
+      <span className="relative flex h-full w-full items-center justify-center bg-zinc-900 text-white">
+        {video.thumbnailUrl && !broken ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={video.thumbnailUrl}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover"
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          <span className="text-xs font-medium text-zinc-300">{video.label}</span>
+        )}
+        <span className="pointer-events-none absolute flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white shadow">
+          <Play className="ml-0.5 h-4 w-4 fill-current" />
+        </span>
+        <span className="pointer-events-none absolute bottom-1.5 right-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-medium text-white">
+          Video
+        </span>
+      </span>
+    );
+  }
+
   if (broken) {
     return (
       <span className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
@@ -284,6 +314,7 @@ function DetailsPanel({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const used = item.usedIn.length > 0;
+  const video = parseVideoUrl(item.url);
 
   const remove = async () => {
     setBusy(true);
@@ -309,8 +340,22 @@ function DetailsPanel({
       <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:px-6">
         <div className="grid gap-6 md:grid-cols-2">
           <div className="flex min-h-48 items-center justify-center overflow-hidden rounded-md border bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbUrl(item.url, 800)} alt="" className="max-h-[50vh] w-full object-contain" />
+            {video ? (
+              <div className="relative flex h-64 w-full items-center justify-center bg-zinc-900 text-white">
+                {video.thumbnailUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={video.thumbnailUrl} alt="" className="h-full w-full object-contain" />
+                ) : (
+                  <span className="text-sm text-zinc-300">{video.label} video</span>
+                )}
+                <span className="pointer-events-none absolute flex h-12 w-12 items-center justify-center rounded-full bg-black/65 text-white shadow">
+                  <Play className="ml-0.5 h-6 w-6 fill-current" />
+                </span>
+              </div>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={thumbUrl(item.url, 800)} alt="" className="max-h-[50vh] w-full object-contain" />
+            )}
           </div>
           <div className="space-y-4 text-sm">
             <div>
@@ -323,7 +368,13 @@ function DetailsPanel({
             </div>
             <div>
               <p className="text-muted-foreground">Kind</p>
-              <p>{item.source === "upload" ? "Stored in your Cloudinary" : "Link only (file is on another site)"}</p>
+              <p>
+                {video
+                  ? `Video link (${video.label})`
+                  : item.source === "upload"
+                    ? "Stored in your Cloudinary"
+                    : "Link only (file is on another site)"}
+              </p>
             </div>
             <div>
               <p className="text-muted-foreground">Used in</p>

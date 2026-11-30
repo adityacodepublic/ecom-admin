@@ -27,7 +27,7 @@ A category groups products. It stores a `name`, a thumbnail (`imageUrl`), and op
 | --- | --- | --- | --- | --- |
 | `name` | string | Yes | Non-empty string. Not unique per store. | Omitting or `""` returns `400`. |
 | `imageUrl` | string | Yes | Thumbnail URL from `{{BASE}}/skill/media` (any non-empty string passes validation). | Omitting or `""` returns `400`. |
-| `banner` | array | No | 0 to 20 `{ url, href, width?, height? }` objects in display order. `url` must start with `http://` or `https://` (no spaces, max 2000 chars). `href` is a store path such as `/product/<id>` or `/category/<id>`, a full URL, or `""` (max 2000 chars). `width` and `height` are optional positive integers up to 20,000 for natural pixel dimensions. | Omitting keeps stored `banner` unchanged. Sending `[]` removes all banner images. |
+| `banner` | array | No | 0 to 20 `{ url, href, width?, height? }` objects in display order. `url` must start with `http://` or `https://` (no spaces, max 2000 chars), and can be an image or a video (YouTube, Vimeo, or `https://` `.mp4`/`.webm`; video slides play inline and ignore `href`). `href` is a store path such as `/product/<id>` or `/category/<id>`, a full URL, or `""` (max 2000 chars). `width` and `height` are optional positive integers up to 20,000 for natural image pixel dimensions. | Omitting keeps stored `banner` unchanged. Sending `[]` removes all banner images. |
 
 ## Examples
 

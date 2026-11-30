@@ -15,6 +15,8 @@ interface MediaPickerProps {
   onOpenChange: (open: boolean) => void;
   /** Several images (product, billboard) or just one (category thumbnail, logo, markdown image). */
   multiple?: boolean;
+  /** Allow picking and adding YouTube, Vimeo, or direct .mp4/.webm video links (Billboards only). */
+  allowVideo?: boolean;
   /** Images the field already has. They show "Added" and cannot be picked again (multiple mode). */
   existingUrls?: string[];
   onSelect: (items: MediaItem[]) => void;
@@ -26,7 +28,13 @@ export function MediaPicker({ open, ...props }: MediaPickerProps) {
   return <MediaPickerContent {...props} />;
 }
 
-function MediaPickerContent({ onOpenChange, multiple = true, existingUrls = [], onSelect }: Omit<MediaPickerProps, "open">) {
+function MediaPickerContent({
+  onOpenChange,
+  multiple = true,
+  allowVideo = false,
+  existingUrls = [],
+  onSelect,
+}: Omit<MediaPickerProps, "open">) {
   const params = useParams();
   const storeId = params.storeId as string;
   const [tab, setTab] = useState("library");
@@ -58,9 +66,13 @@ function MediaPickerContent({ onOpenChange, multiple = true, existingUrls = [], 
         className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none p-0 sm:h-[85vh] sm:w-[calc(100%-2rem)] sm:max-w-4xl sm:rounded-lg"
       >
         <div className="px-4 pt-4 pb-3 sm:px-6 sm:pt-6">
-          <DialogTitle>{multiple ? "Add images" : "Choose an image"}</DialogTitle>
+          <DialogTitle>
+            {allowVideo ? (multiple ? "Add media" : "Choose media") : multiple ? "Add images" : "Choose an image"}
+          </DialogTitle>
           <DialogDescription className="sr-only">
-            Upload an image, add one from a link, or choose from your store&apos;s images.
+            {allowVideo
+              ? "Upload an image, add an image or video link, or choose from your store's library."
+              : "Upload an image, add one from a link, or choose from your store's images."}
           </DialogDescription>
         </div>
 
@@ -77,6 +89,7 @@ function MediaPickerContent({ onOpenChange, multiple = true, existingUrls = [], 
             <MediaLibrary
               storeId={storeId}
               multiple={multiple}
+              allowVideo={allowVideo}
               selected={selected}
               existingUrls={multiple ? existingUrls : []}
               onToggle={toggle}
@@ -88,7 +101,7 @@ function MediaPickerContent({ onOpenChange, multiple = true, existingUrls = [], 
             <UploadTab storeId={storeId} multiple={multiple} onUploaded={addSelected} />
           </TabsContent>
           <TabsContent value="url" className="mt-3 min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
-            <UrlTab storeId={storeId} onAdded={addSelected} />
+            <UrlTab storeId={storeId} allowVideo={allowVideo} onAdded={addSelected} />
           </TabsContent>
         </Tabs>
 
@@ -103,9 +116,13 @@ function MediaPickerContent({ onOpenChange, multiple = true, existingUrls = [], 
             <Button type="button" disabled={selected.length === 0} onClick={confirm}>
               {multiple
                 ? selected.length > 1
-                  ? `Add ${selected.length} images`
-                  : "Add image"
-                : "Use this image"}
+                  ? `Add ${selected.length} ${allowVideo ? "items" : "images"}`
+                  : allowVideo
+                    ? "Add item"
+                    : "Add image"
+                : allowVideo
+                  ? "Use this item"
+                  : "Use this image"}
             </Button>
           </div>
         </div>
