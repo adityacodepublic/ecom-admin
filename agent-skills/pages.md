@@ -62,7 +62,8 @@ Array order is top-to-bottom page order. `id` is optional on `PUT` (the server g
 | --- | --- | --- | --- | --- |
 | `images` (`carousel` only) | array | Yes | None | 1 to 20 `{ url, href, width?, height? }` objects. `url` starts with `http://` or `https://` (no spaces, max 2000 chars). `url` can be an image or a video (YouTube, Vimeo, or `https://` `.mp4`/`.webm`); video slides show a play thumbnail, load the player on click, pause autoplay while playing, and ignore `href`. `href` is a store path, full URL, or `""`. Optional positive integers `width` and `height` (up to 20,000) prevent layout shift for images when using natural shape. |
 | `title` (`carousel` only) | string | No | None | Optional heading above the Billboard. |
-| `slides` | integer | No | `1` | Number of slides visible side-by-side at once (`1` to `3`), independent of how many items are in `images`. |
+| `slides` | object or integer | No | `{ "desktop": 1, "mobile": 1 }` | Slides visible side by side on each device. Send `{ desktop?, mobile? }` with integers from `1` to `6`. `desktop` applies at `>= 768px` and `mobile` below `768px`. A device that you leave out shows `1`. A plain integer such as `2` sets both devices and is stored as `{ "desktop": 2, "mobile": 2 }`. The count does not depend on how many items `images` holds. Keep `mobile` at `1` for videos and wide banners, because 2 slides on a phone are under 200 px wide each. |
+| `maxWidth` | integer | No | None | The widest visible row of the Billboard in px, from `320` to `2000`. The row is centred in the page column, together with the `title`. For example, `880` shows one video 880 px wide on desktop. With `slides` above `1`, the slides share that width. The setting has no effect where the column is already narrower, and the store ignores it when `fullWidth` is `true`. Leave it out to use the full column. The API rejects `null`. |
 | `aspectRatio` | object | No | `{ "desktop": "2.4:1", "mobile": "2:1" }` | `{ desktop?, mobile? }`. Each value is `"W:H"` with width/height between `0.3:1` and `8:1` (`desktop` `>= 768px`, `mobile` `< 768px`). **Omitting `aspectRatio` applies the `2.4:1` / `2:1` default.** Pass `"aspectRatio": {}` to use each image's natural shape on both devices, or omit only `desktop` or `mobile` inside the object to use natural shape on that device. |
 | `fill` | boolean | No | `false` | When a ratio is set: `true` fills the box with `object-cover` (may crop); `false` centers the full image inside the ratio box without cropping. |
 | `fullWidth` | boolean | No | `false` | `true` stretches edge to edge across the screen width with no side padding. |
@@ -162,6 +163,28 @@ Send `PUT {{BASE}}/page-layouts/category` keeping `categoryProducts` and any oth
 	{ "type": "categoryProducts", "settings": {} }
 ]
 ```
+
+### Show a video Billboard at a smaller width
+
+A video slide fills the width of the Billboard. To show it smaller on desktop, set `maxWidth`. This example shows the video 880 px wide, centred, with a 16:9 shape:
+
+```json
+{
+	"type": "carousel",
+	"settings": {
+		"images": [{ "url": "https://www.youtube.com/watch?v=<id>", "href": "" }],
+		"slides": { "desktop": 1, "mobile": 1 },
+		"maxWidth": 880,
+		"aspectRatio": { "desktop": "16:9", "mobile": "16:9" },
+		"fill": false,
+		"fullWidth": false,
+		"rounded": true,
+		"autoplay": false
+	}
+}
+```
+
+To show 2 videos side by side on desktop and 1 at a time on phones, send `"slides": { "desktop": 2, "mobile": 1 }`.
 
 ### Add a Billboard and a Product list on a custom page
 

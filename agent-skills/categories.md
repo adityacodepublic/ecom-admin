@@ -3,7 +3,7 @@
 A category groups products. It stores a `name`, a thumbnail (`imageUrl`), and optional category billboard images (`banner`). Router: `{{BASE}}/skill/index`.
 
 - `imageUrl` is the thumbnail shown in the home page's `categories` block.
-- `banner` holds the images shown in the category page's `categoryBanner` block. To change how category billboards display across the store (`aspectRatio`, `fullWidth`, `fill`, `rounded`, `slides`, `autoplay`), edit the `categoryBanner` block in `{{BASE}}/skill/pages`.
+- `banner` holds the images shown in the category page's `categoryBanner` block. To change how category billboards display across the store (`aspectRatio`, `fullWidth`, `fill`, `rounded`, `slides`, `maxWidth`, `autoplay`), edit the `categoryBanner` block in `{{BASE}}/skill/pages`.
 
 ## Before you write
 
@@ -106,7 +106,7 @@ Warning: deleting a category while a page layout still references its `categoryI
 
 | When you need to | Read |
 | --- | --- |
-| Change category billboard display settings (`aspectRatio`, `fullWidth`, `fill`, `rounded`, `slides`, `autoplay`) | `{{BASE}}/skill/pages` |
+| Change category billboard display settings (`aspectRatio`, `fullWidth`, `fill`, `rounded`, `slides`, `maxWidth`, `autoplay`) | `{{BASE}}/skill/pages` |
 | Upload or pick thumbnail and banner images | `{{BASE}}/skill/media` |
 | Move or delete products before deleting a category | `{{BASE}}/skill/products` |
 | Check how `/search/...` banner links work | `{{BASE}}/skill/pages` (Search syntax) |

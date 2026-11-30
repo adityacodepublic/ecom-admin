@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BillboardImagesField } from "@/components/billboard-images-field";
-import { CURRENT_CATEGORY, sectionSettingsSchemas, type PageKind, type SectionType } from "@/lib/home-layout";
+import { BILLBOARD_MAX_WIDTH, CURRENT_CATEGORY, SLIDES_MAX, sectionSettingsSchemas, type PageKind, type SectionType } from "@/lib/home-layout";
 import { CodeField, dataQueriesField, type Option } from "./data-queries-field";
 import { MarkdownStoreStyle } from "./markdown-style";
 
@@ -192,6 +192,88 @@ const RatioPairField = () => {
   );
 };
 
+/** A whole number from an input box, or undefined when it is blank. */
+const toCount = (raw: string) => (raw.trim() === "" ? undefined : Number(raw));
+
+/** Desktop + Mobile "slides shown at once" boxes. A saved plain number (the older shape) fills both boxes. */
+const SlidesPairField = () => {
+  const { field, fieldState } = useController({ name: "slides" });
+  const value = field.value;
+  const current: { desktop?: number; mobile?: number } =
+    typeof value === "number" || typeof value === "string"
+      ? { desktop: Number(value), mobile: Number(value) }
+      : value && typeof value === "object"
+        ? value
+        : {};
+  const [desktop, setDesktop] = useState(current.desktop?.toString() ?? "");
+  const [mobile, setMobile] = useState(current.mobile?.toString() ?? "");
+  const nestedError = fieldState.error as { message?: string; desktop?: { message?: string }; mobile?: { message?: string } } | undefined;
+
+  const update = (nextDesktop: string, nextMobile: string) => {
+    setDesktop(nextDesktop);
+    setMobile(nextMobile);
+    field.onChange({ desktop: toCount(nextDesktop), mobile: toCount(nextMobile) });
+  };
+
+  const box = (id: string, title: string, val: string, onChange: (v: string) => void, error?: string) => (
+    <div className="grid gap-1.5">
+      <span className="text-xs font-medium text-muted-foreground">{title}</span>
+      <Input
+        id={id}
+        type="number"
+        min={1}
+        max={SLIDES_MAX}
+        step={1}
+        placeholder="1"
+        className={`h-9 text-center ${error ? "border-destructive" : ""}`}
+        value={val}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={`Slides shown at once on ${title.toLowerCase()}`}
+      />
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label>Slides shown at once</Label>
+        <p className="text-sm text-muted-foreground">1 to {SLIDES_MAX} on each device. Blank shows 1.</p>
+      </div>
+      <div className="grid max-w-md grid-cols-2 gap-6">
+        {box("slides-desktop", "Desktop", desktop, (v) => update(v, mobile), nestedError?.desktop?.message)}
+        {box("slides-mobile", "Mobile", mobile, (v) => update(desktop, v), nestedError?.mobile?.message)}
+      </div>
+      {nestedError?.message && <p className="text-xs text-destructive">{nestedError.message}</p>}
+    </div>
+  );
+};
+
+/** The billboard's max width in px. Blank = as wide as the column. */
+const MaxWidthField = ({ id, error }: AutoFormFieldProps) => {
+  const { field } = useController({ name: id });
+  const [raw, setRaw] = useState(field.value == null ? "" : String(field.value));
+  return (
+    <div className="flex max-w-[12rem] items-center gap-2">
+      <Input
+        id={id}
+        type="number"
+        min={BILLBOARD_MAX_WIDTH.min}
+        max={BILLBOARD_MAX_WIDTH.max}
+        step={1}
+        placeholder="None"
+        className={`h-9 ${error ? "border-destructive" : ""}`}
+        value={raw}
+        onChange={(e) => {
+          setRaw(e.target.value);
+          field.onChange(toCount(e.target.value));
+        }}
+      />
+      <span className="text-sm text-muted-foreground">px</span>
+    </div>
+  );
+};
+
 /** The settings schema of a type, with the id fields shown as pickers. */
 const formSchema = (type: SectionType) => {
   if (type === "custom") {
@@ -226,7 +308,11 @@ const FIELD_TEXT: Record<string, { label: string; description?: string }> = {
   title: { label: "Title" },
   markdown: { label: "Text", description: "Headings, lists, links, images and tables. Shown on the store as formatted text." },
   images: { label: "Images", description: "In order. Each image can link to a store page or a website." },
-  slides: { label: "Slides shown at once", description: "1 to 3." },
+  slides: { label: "Slides shown at once" },
+  maxWidth: {
+    label: "Max width",
+    description: `Optional, ${BILLBOARD_MAX_WIDTH.min} to ${BILLBOARD_MAX_WIDTH.max} px. The billboard is never wider than this and sits centred, e.g. 880 for a video. Blank = the full column. Ignored with Full width.`,
+  },
   aspectRatio: { label: "Aspect ratio" },
   fill: { label: "Fill image" },
   fullWidth: { label: "Full width" },
@@ -247,6 +333,8 @@ const FIELD_TYPE: Record<string, string> = {
   categoryId: "category",
   markdown: "markdown",
   aspectRatio: "ratioPair",
+  slides: "slidesPair",
+  maxWidth: "maxWidthPx",
 };
 
 /** Reports every form change to the parent. Lives inside AutoForm to reach its form context. */
@@ -269,6 +357,8 @@ export const SectionForm = ({ page, type, settings, categories, saving, onChange
       markdown: MarkdownField,
       category: optionsField(withCurrent, true),
       ratioPair: RatioPairField,
+      slidesPair: SlidesPairField,
+      maxWidthPx: MaxWidthField,
       code: CodeField,
       dataQueries: dataQueriesField(withCurrent, page),
     };
