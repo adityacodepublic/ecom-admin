@@ -39,7 +39,7 @@ Content blocks hold their own content and can appear any number of times on any 
 
 | `type` | Name | Allowed pages | Kind | What it shows | Where to edit its content |
 | --- | --- | --- | --- | --- | --- |
-| `carousel` | Billboard | All, custom too | Content | Image slideshow with optional click links | Block `settings` below |
+| `carousel` | Billboard | All, custom too | Content | Image or video slideshow with optional click links | Block `settings` below |
 | `productList` | Product list | All, custom too | Content | Filtered products as cards or image tiles | Block `settings` below and `{{BASE}}/skill/products` |
 | `markdown` | Markdown | All, custom too | Content | Formatted text, tables, lists, links, images | Block `settings.markdown` |
 | `custom` | Custom component | All, custom too | Content | Sandboxed HTML, Tailwind CSS, and JavaScript | `{{BASE}}/skill/custom-block` |
@@ -60,7 +60,7 @@ Array order is top-to-bottom page order. `id` is optional on `PUT` (the server g
 
 | Setting | Type | Required | Default | Rules and meaning |
 | --- | --- | --- | --- | --- |
-| `images` (`carousel` only) | array | Yes | None | 1 to 20 `{ url, href, width?, height? }` objects. `url` starts with `http://` or `https://` (no spaces, max 2000 chars). `href` is a store path, full URL, or `""`. Optional positive integers `width` and `height` (up to 20,000) prevent layout shift when using natural shape. |
+| `images` (`carousel` only) | array | Yes | None | 1 to 20 `{ url, href, width?, height? }` objects. `url` starts with `http://` or `https://` (no spaces, max 2000 chars). `url` can be an image or a video (YouTube, Vimeo, or `https://` `.mp4`/`.webm`); video slides show a play thumbnail, load the player on click, pause autoplay while playing, and ignore `href`. `href` is a store path, full URL, or `""`. Optional positive integers `width` and `height` (up to 20,000) prevent layout shift for images when using natural shape. |
 | `title` (`carousel` only) | string | No | None | Optional heading above the Billboard. |
 | `slides` | integer | No | `1` | Number of slides visible side-by-side at once (`1` to `3`), independent of how many items are in `images`. |
 | `aspectRatio` | object | No | `{ "desktop": "2.4:1", "mobile": "2:1" }` | `{ desktop?, mobile? }`. Each value is `"W:H"` with width/height between `0.3:1` and `8:1` (`desktop` `>= 768px`, `mobile` `< 768px`). **Omitting `aspectRatio` applies the `2.4:1` / `2:1` default.** Pass `"aspectRatio": {}` to use each image's natural shape on both devices, or omit only `desktop` or `mobile` inside the object to use natural shape on that device. |
