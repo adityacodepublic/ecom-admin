@@ -42,7 +42,7 @@ Each tag works **only** in its own part. Placing a footer tag inside `navbarHtml
 | `<store-logo />` | Store logo and name (from `{{BASE}}/skill/branding`), linked to home. |
 | `<store-search />` | Live product search bar. |
 | `<store-cart />` | Cart button with live item count. Hidden when `"cart"` is off on both sides in `productButtons` (`{{BASE}}/skill/order-settings`). |
-| `<store-account />` | Sign-in button or customer account menu. |
+| `<store-account />` | Sign-in button or customer account menu. Optional: can be omitted or hidden on mobile (for example, `hidden md:block`) when linking directly to `/orders`, `/user-profile`, or `/sign-in` below. |
 
 ### Footer-only tags
 
@@ -67,6 +67,17 @@ Write variables as `{{name}}`. The server replaces them before HTML parsing (so 
 | `{{contact.whatsapp}}` | Store WhatsApp digits with country code (ready for `https://wa.me/{{contact.whatsapp}}`), or empty if unset. |
 
 `{{contact.email}}` and `{{contact.address}}` do not exist and render as empty text.
+
+### Built-in customer links
+
+Internal links starting with `/` automatically keep the store base path in both `navbarHtml` and `footerHtml`. Use these directly when you omit or hide `<store-account />` (such as on mobile):
+
+| Path | Page |
+| --- | --- |
+| `/orders` (or `{{store.ordersHref}}`) | Customer orders (prompts sign-in if signed out). |
+| `/user-profile` | Manage account and sign out. |
+| `/sign-in` | Sign-in page. |
+| `/cart` (or `{{store.cartHref}}`) | Shopping cart (omit if `"cart"` is off in `productButtons`). |
 
 ## Rendering, blocked HTML, and dropped markup
 

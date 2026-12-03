@@ -46,7 +46,7 @@ Required block shape:
 
 ## Sandbox and runtime limits
 
-- Sandbox attributes: `allow-scripts allow-forms allow-popups`, with an opaque origin and `loading="lazy"`.
+- Sandbox attributes: `allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox`, with an opaque origin and `loading="lazy"`.
 - Blocked by the browser sandbox: cookies, shopper auth, cart state, `localStorage`, store API fetches, and modal dialogs (`alert()`, `confirm()`, `prompt()` do nothing because `allow-modals` is off).
 - Links starting with `/` navigate inside the store. Links starting with `http://` or `https://` open in a new tab. From JavaScript, call `STORE.open(path)` to navigate inside the store.
 
