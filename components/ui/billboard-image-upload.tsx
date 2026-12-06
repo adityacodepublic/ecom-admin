@@ -15,6 +15,9 @@ interface BillboardOrderedImage {
   url: string;
   order: number;
   href?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
 }
 
 interface BillboardImageUploadProps {
@@ -47,7 +50,12 @@ const BillboardImageUpload: React.FC<BillboardImageUploadProps> = ({
   const onPick = (items: MediaItem[]) => {
     const currentImages = sortByOrder(value || []);
     const have = new Set(currentImages.map((i) => i.url));
-    const added = items.filter((i) => !have.has(i.url)).map((i) => ({ url: i.url, order: 0, href: "" }));
+    const added = items
+      .filter((i) => !have.has(i.url))
+      .map((i) => {
+        const alt = i.alt?.trim();
+        return { url: i.url, order: 0, href: "", ...(alt ? { alt } : {}) };
+      });
     onChange(renumberImages([...currentImages, ...added]));
   };
 
@@ -136,7 +144,7 @@ const BillboardImageUpload: React.FC<BillboardImageUploadProps> = ({
                   <Image
                     fill
                     className="object-cover"
-                    alt="Image"
+                    alt={image.alt || "Image"}
                     src={image.url}
                   />
                 )}

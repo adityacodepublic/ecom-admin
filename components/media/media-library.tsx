@@ -8,8 +8,9 @@ import toast from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { thumbUrl, usageText, type MediaItem } from "@/lib/media";
+import { MEDIA_ALT_MAX, thumbUrl, usageText, type MediaItem } from "@/lib/media";
 import { errorText } from "@/lib/media-client";
 import { isVideoUrl, parseVideoUrl } from "@/lib/video";
 
@@ -23,6 +24,7 @@ interface Props {
   selected: MediaItem[];
   existingUrls: string[];
   onToggle: (item: MediaItem) => void;
+  onUpdated?: (item: MediaItem) => void;
   onDeleted: (url: string) => void;
   onGoUpload: () => void;
 }
@@ -32,7 +34,7 @@ function fetchMediaPage(storeId: string, params: { q: string; sort: string; filt
 }
 
 /** Library tab: the images this store already has. Search, sort, Unused filter, details and delete. */
-export function MediaLibrary({ storeId, multiple, allowVideo = false, selected, existingUrls, onToggle, onDeleted, onGoUpload }: Props) {
+export function MediaLibrary({ storeId, multiple, allowVideo = false, selected, existingUrls, onToggle, onUpdated, onDeleted, onGoUpload }: Props) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(0);
@@ -102,6 +104,12 @@ export function MediaLibrary({ storeId, multiple, allowVideo = false, selected, 
   const isSelected = (url: string) => selected.findIndex((s) => s.url === url);
   const filtering = q !== "" || filter !== "all";
   const visibleItems = allowVideo ? items : items.filter((i) => !isVideoUrl(i.url));
+
+  const updateItem = (updated: MediaItem) => {
+    setItems((cur) => cur.map((i) => (i.id === updated.id ? updated : i)));
+    setDetails((cur) => (cur && cur.id === updated.id ? updated : cur));
+    onUpdated?.(updated);
+  };
 
   const removeFromList = (item: MediaItem) => {
     setItems((cur) => cur.filter((i) => i.id !== item.id));
@@ -251,6 +259,7 @@ export function MediaLibrary({ storeId, multiple, allowVideo = false, selected, 
           storeId={storeId}
           item={details}
           onBack={() => setDetails(null)}
+          onUpdated={updateItem}
           onDeleted={removeFromList}
         />
       )}
@@ -304,17 +313,45 @@ function DetailsPanel({
   storeId,
   item,
   onBack,
+  onUpdated,
   onDeleted,
 }: {
   storeId: string;
   item: MediaItem;
   onBack: () => void;
+  onUpdated: (item: MediaItem) => void;
   onDeleted: (item: MediaItem) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [altDraft, setAltDraft] = useState(item.alt ?? "");
+  const [savingAlt, setSavingAlt] = useState(false);
   const used = item.usedIn.length > 0;
   const video = parseVideoUrl(item.url);
+
+  useEffect(() => {
+    setAltDraft(item.alt ?? "");
+  }, [item.id, item.alt]);
+
+  const normalizedDraft = altDraft.trim();
+  const altDirty = normalizedDraft !== (item.alt ?? "");
+
+  const saveAlt = async () => {
+    if (savingAlt || !altDirty) return;
+    setSavingAlt(true);
+    try {
+      const { data } = await axios.patch<{ alt: string | null }>(`/api/${storeId}/media/${item.id}`, {
+        alt: normalizedDraft,
+      });
+      onUpdated({ ...item, alt: data.alt });
+      setAltDraft(data.alt ?? "");
+      toast.success("Alt text saved.");
+    } catch (e) {
+      toast.error(errorText(e, "Could not save alt text."));
+    } finally {
+      setSavingAlt(false);
+    }
+  };
 
   const remove = async () => {
     setBusy(true);
@@ -354,7 +391,7 @@ function DetailsPanel({
               </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={thumbUrl(item.url, 800)} alt="" className="max-h-[50vh] w-full object-contain" />
+              <img src={thumbUrl(item.url, 800)} alt={item.alt || ""} className="max-h-[50vh] w-full object-contain" />
             )}
           </div>
           <div className="space-y-4 text-sm">
@@ -362,6 +399,46 @@ function DetailsPanel({
               <p className="text-muted-foreground">File name</p>
               <p className="break-all font-medium">{item.name || "(no name)"}</p>
             </div>
+            {!video && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="media-alt-text" className="font-normal text-muted-foreground">
+                    Alt text
+                  </Label>
+                  <span className="text-xs text-muted-foreground">
+                    {altDraft.length}/{MEDIA_ALT_MAX}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    id="media-alt-text"
+                    value={altDraft}
+                    onChange={(e) => setAltDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void saveAlt();
+                      }
+                    }}
+                    maxLength={MEDIA_ALT_MAX}
+                    placeholder="Describe this image for screen readers"
+                    disabled={savingAlt || busy}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={savingAlt || busy || !altDirty}
+                    onClick={saveAlt}
+                  >
+                    {savingAlt && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Save
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Copied into new billboard slides and used on the storefront.
+                </p>
+              </div>
+            )}
             <div>
               <p className="text-muted-foreground">Added</p>
               <p>{format(new Date(item.createdAt), "d MMM yyyy, h:mm a")}</p>

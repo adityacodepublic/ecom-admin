@@ -22,6 +22,7 @@ const productQuery = {
 export const billboardImageSchema = z.object({
   url: z.string().trim().max(2000).regex(/^https?:\/\/\S+$/i, "Image url must start with http:// or https://"),
   href: z.string().trim().max(2000).default(""),
+  alt: z.string().trim().max(200).optional(),
   width: z.coerce.number().int().positive().max(20_000).optional(),
   height: z.coerce.number().int().positive().max(20_000).optional(),
 });
