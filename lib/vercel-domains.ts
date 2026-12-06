@@ -168,20 +168,41 @@ export function offlineStatus(domain: string, state: "not_configured" | "error",
 
 export type DomainMutation = { ok: true } | { ok: false; status: number; error: string };
 
+/** For an apex domain (e.g. "mybrand.com"), returns "www.mybrand.com"; for subdomains, null. */
+const wwwCompanion = (domain: string) =>
+  domain === guessApexDomain(domain) && !domain.startsWith("www.") ? `www.${domain}` : null;
+
+/** Best-effort: registers `www.<apex>` with a 308 redirect to `<apex>` so www traffic & SEO canonicalize cleanly. */
+async function ensureWwwRedirect(config: VercelConfig, domain: string): Promise<void> {
+  const www = wwwCompanion(domain);
+  if (!www) return;
+  await vercelFetch<ProjectDomain>(config, `/v10/projects/${enc(config.projectId)}/domains`, {
+    method: "POST",
+    body: { name: www, redirect: domain, redirectStatusCode: 308 },
+  });
+}
+
 /**
  * Adds the domain to the storefront project (POST /v10/projects/{id}/domains). Already on this project = fine.
+ * For apex domains, also registers `www.<domain>` as a 308 redirect to `<domain>`.
  * Not configured = fine too (nothing to do).
  */
 export async function addDomainToVercel(domain: string): Promise<DomainMutation> {
   const config = vercelConfig();
   if (!config) return { ok: true };
   const res = await vercelFetch<ProjectDomain>(config, `/v10/projects/${enc(config.projectId)}/domains`, { method: "POST", body: { name: domain } });
-  if (res.ok) return { ok: true };
+  if (res.ok) {
+    await ensureWwwRedirect(config, domain);
+    return { ok: true };
+  }
 
   // Already on this very project (a retry, or added by hand): it is ours. Checked for any failure, not only 409,
   // since the status Vercel gives for "already on this project" is not part of its documented contract.
   const existing = await vercelFetch<ProjectDomain>(config, `/v9/projects/${enc(config.projectId)}/domains/${enc(domain)}`);
-  if (existing.ok) return { ok: true };
+  if (existing.ok) {
+    await ensureWwwRedirect(config, domain);
+    return { ok: true };
+  }
   if (res.status === 409) {
     return { ok: false, status: 409, error: "This domain is already connected to another Vercel project. Remove it there first." };
   }
@@ -191,11 +212,15 @@ export async function addDomainToVercel(domain: string): Promise<DomainMutation>
   return { ok: false, status: 502, error: "Could not add the domain on Vercel. Try again in a minute." };
 }
 
-/** Removes the domain from the storefront project (DELETE /v9/projects/{id}/domains/{domain}). 404 = already gone. */
+/** Removes the domain (and its `www.` redirect if apex) from the storefront project. 404 = already gone. */
 export async function removeDomainFromVercel(domain: string): Promise<DomainMutation> {
   const config = vercelConfig();
   if (!config) return { ok: true };
   const res = await vercelFetch<unknown>(config, `/v9/projects/${enc(config.projectId)}/domains/${enc(domain)}`, { method: "DELETE" });
+  const www = wwwCompanion(domain);
+  if (www) {
+    await vercelFetch<unknown>(config, `/v9/projects/${enc(config.projectId)}/domains/${enc(www)}`, { method: "DELETE" });
+  }
   if (res.ok || res.status === 404) return { ok: true };
   console.error(JSON.stringify({ event: "vercel_domain_remove_failed", domain, status: res.status, code: res.code, message: res.message }));
   return { ok: false, status: 502, error: "Could not remove the domain on Vercel. Try again in a minute." };
