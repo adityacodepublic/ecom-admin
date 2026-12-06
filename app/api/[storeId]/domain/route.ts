@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requireSessionStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { requireSessionStoreAccessResponse } from "@/lib/api/admin-auth";
 import { clearStoreDomain, getStoreDomain, setStoreDomain, type DomainResult } from "@/lib/store-domain";
 
 // The store's custom domain (Settings > Custom domain). Owner's browser session only, like the slug route:
@@ -21,7 +21,7 @@ type Ctx = { params: Promise<{ storeId: string }> };
 export async function GET(req: Request, { params }: Ctx) {
   try {
     const { storeId } = await params;
-    const owner = await requireSessionStoreOwnerResponse(storeId);
+    const owner = await requireSessionStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
     const verify = new URL(req.url).searchParams.get("verify") === "1";
     return respond(await getStoreDomain(storeId, owner.userId, { verify }));
@@ -35,7 +35,7 @@ export async function GET(req: Request, { params }: Ctx) {
 export async function PUT(req: Request, { params }: Ctx) {
   try {
     const { storeId } = await params;
-    const owner = await requireSessionStoreOwnerResponse(storeId);
+    const owner = await requireSessionStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
     const body = await req.json().catch(() => null);
     return respond(await setStoreDomain(storeId, owner.userId, body?.domain));
@@ -48,7 +48,7 @@ export async function PUT(req: Request, { params }: Ctx) {
 export async function DELETE(_req: Request, { params }: Ctx) {
   try {
     const { storeId } = await params;
-    const owner = await requireSessionStoreOwnerResponse(storeId);
+    const owner = await requireSessionStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
     return respond(await clearStoreDomain(storeId, owner.userId));
   } catch (error) {

@@ -1,6 +1,6 @@
 import { revalidateStoreCatalog } from "@/lib/store-revalidate";
 import { NextResponse } from "next/server";
-import { callerOwnsStore, requireStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { callerHasStoreAccess, requireStoreAccessResponse } from "@/lib/api/admin-auth";
 import prismadb from "@/lib/prismadb";
 import { toPaise } from "@/lib/money";
 import { categoryInStore, valuesInStore, isStockQuantity, isMaxQuantity } from "@/lib/api/store-refs";
@@ -23,7 +23,7 @@ export async function POST(
 ) {
   try {
     const resolvedParams = await params;
-    const owner = await requireStoreOwnerResponse(resolvedParams.storeId);
+    const owner = await requireStoreAccessResponse(resolvedParams.storeId);
     if ("error" in owner) return owner.error;
 
     const body = await req.json();
@@ -182,7 +182,7 @@ export async function GET(
 
     // Archived products never appear in a public request: only the store owner (admin UI, agent) may see
     // them or filter on isArchived. Everyone else always gets isArchived = false, whatever the query says.
-    const owner = await callerOwnsStore(resolvedParams.storeId);
+    const owner = await callerHasStoreAccess(resolvedParams.storeId);
 
     const paging = readPage(searchParams);
     if (isPageError(paging)) return new NextResponse(paging.error, { status: 400 });

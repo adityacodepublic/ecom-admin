@@ -1,6 +1,6 @@
 import prismadb from "@/lib/prismadb";
 import { revalidateStoreInfo, revalidateStoreOrderSettings } from "@/lib/store-revalidate";
-import { requireStoreOwner } from "@/lib/api/admin-auth";
+import { requireStoreAccess } from "@/lib/api/admin-auth";
 import { errorResponse, json, readBody } from "@/lib/api/http";
 import { contactPatchSchema, getContact, updateContact } from "@/lib/contact";
 import { OrderError } from "@/lib/orders/errors";
@@ -13,7 +13,7 @@ type Params = { params: Promise<{ storeId: string }> };
 export async function GET(_req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const contact = await getContact(storeId);
     if (!contact) throw new OrderError("STORE_NOT_FOUND", "Store not found");
     return json({ contact });
@@ -26,7 +26,7 @@ export async function GET(_req: Request, { params }: Params) {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const body = await readBody(req, contactPatchSchema);
     const contact = await updateContact(storeId, body);
     if (!contact) throw new OrderError("STORE_NOT_FOUND", "Store not found");

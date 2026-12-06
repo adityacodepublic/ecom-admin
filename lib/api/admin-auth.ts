@@ -7,35 +7,48 @@ import { getUserId } from "@/lib/agent/context";
 import prismadb from "@/lib/prismadb";
 import { OrderError } from "@/lib/orders/errors";
 
-/** Single source of truth for checking whether `userId` owns `storeId`. */
+/** True only when `userId` is the store owner (`Store.userId`). */
 export async function isStoreOwner(storeId: string, userId: string): Promise<boolean> {
   if (!storeId || !userId) return false;
   const store = await prismadb.store.findFirst({ where: { id: storeId, userId }, select: { id: true } });
   return !!store;
 }
 
+/** True when `userId` is an accepted teammate of `storeId`. */
+export async function isStoreMember(storeId: string, userId: string): Promise<boolean> {
+  if (!storeId || !userId) return false;
+  const member = await prismadb.storeMember.findFirst({ where: { storeId, userId }, select: { id: true } });
+  return !!member;
+}
+
+/** True when `userId` is either the store owner or an accepted teammate. */
+export async function hasStoreAccess(storeId: string, userId: string): Promise<boolean> {
+  if (!storeId || !userId) return false;
+  if (await isStoreOwner(storeId, userId)) return true;
+  return isStoreMember(storeId, userId);
+}
+
 /**
  * Admin order/settings routes: checks via `getUserId()` (Clerk session or agent AsyncLocalStorage)
- * that the caller is signed in and owns this store. Returns the admin's Clerk user id. Throws OrderError.
+ * that the caller is signed in and has access to this store (owner or teammate). Throws OrderError.
  */
-export async function requireStoreOwner(storeId: string): Promise<string> {
+export async function requireStoreAccess(storeId: string): Promise<string> {
   const userId = await getUserId();
   if (!userId) throw new OrderError("UNAUTHENTICATED", "Sign in first");
-  // Same answer for "no such store" and "not yours": do not reveal other stores.
-  if (!(await isStoreOwner(storeId, userId))) throw new OrderError("FORBIDDEN", "Not your store");
+  if (!(await hasStoreAccess(storeId, userId))) throw new OrderError("FORBIDDEN", "Not your store");
   return userId;
 }
 
 /**
  * Plain NextResponse admin routes: uses `getUserId()` (preserving the AsyncLocalStorage agent path)
- * and returns 401 when unauthenticated or 403 when not the store owner.
+ * and returns 401 when unauthenticated or 403 when caller has no access to the store.
  */
-export async function requireStoreOwnerResponse(
+export async function requireStoreAccessResponse(
   storeId: string | undefined,
 ): Promise<{ userId: string } | { error: NextResponse }> {
   const userId = await getUserId();
   if (!userId) return { error: new NextResponse("Unauthenticated", { status: 401 }) };
-  if (!storeId || !(await isStoreOwner(storeId, userId))) {
+  if (!storeId || !(await hasStoreAccess(storeId, userId))) {
     return { error: new NextResponse("Forbidden", { status: 403 }) };
   }
   return { userId };
@@ -51,7 +64,22 @@ export async function requireSessionUserResponse(): Promise<{ userId: string } |
 }
 
 /**
- * Clerk-session-only store ownership guard for store management routes (/api/stores/[storeId]*).
+ * Clerk-session-only store access guard (owner or teammate) for store management routes.
+ */
+export async function requireSessionStoreAccessResponse(
+  storeId: string | undefined,
+): Promise<{ userId: string } | { error: NextResponse }> {
+  const session = await requireSessionUserResponse();
+  if ("error" in session) return session;
+  if (!storeId || !(await hasStoreAccess(storeId, session.userId))) {
+    return { error: new NextResponse("Forbidden", { status: 403 }) };
+  }
+  return session;
+}
+
+/**
+ * Strict Clerk-session-only guard for the store OWNER only (teammates rejected with 403).
+ * Used for: delete store, transfer ownership, and managing teammates.
  */
 export async function requireSessionStoreOwnerResponse(
   storeId: string | undefined,
@@ -65,28 +93,27 @@ export async function requireSessionStoreOwnerResponse(
 }
 
 /**
- * True only when the caller is the signed-in owner of this store (browser session or the agent proxy).
+ * True when the caller is signed in and has access to this store (browser session or agent proxy).
  * Never throws: no session (store front, scripts) simply means "public".
  */
-export async function callerOwnsStore(storeId: string | undefined): Promise<boolean> {
+export async function callerHasStoreAccess(storeId: string | undefined): Promise<boolean> {
   if (!storeId) return false;
   try {
     const userId = await getUserId();
     if (!userId) return false;
-    return await isStoreOwner(storeId, userId);
+    return await hasStoreAccess(storeId, userId);
   } catch {
     return false;
   }
 }
 
 /**
- * Same check for server components (pages/layouts). Call it at the top of every page that reads store data:
- * wrapped with React `cache()` so `[storeId]/layout.tsx` and each dashboard `page.tsx` share one DB lookup
- * per request. Uses Clerk's `redirectToSignIn()` to preserve return URLs and `NEXT_PUBLIC_CLERK_SIGN_IN_URL`.
+ * Same check for server components (pages/layouts). Wrapped with React `cache()` so
+ * `[storeId]/layout.tsx` and each dashboard `page.tsx` share one DB lookup per request.
  */
-export const requireStoreOwnerPage = cache(async (storeId: string): Promise<string> => {
+export const requireStoreAccessPage = cache(async (storeId: string): Promise<string> => {
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn();
-  if (!(await isStoreOwner(storeId, userId))) redirect("/");
+  if (!(await hasStoreAccess(storeId, userId))) redirect("/");
   return userId;
 });

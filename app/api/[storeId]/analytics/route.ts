@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import prismadb from "@/lib/prismadb";
-import { requireStoreOwner } from "@/lib/api/admin-auth";
+import { requireStoreAccess } from "@/lib/api/admin-auth";
 import { errorResponse, json, readBody } from "@/lib/api/http";
 import { OrderError } from "@/lib/orders/errors";
 import {
@@ -56,7 +56,7 @@ const read = async (storeId: string) => {
 export async function GET(_req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     return json({ analytics: await read(storeId) });
   } catch (error) {
     return errorResponse(error, "ANALYTICS_GET");
@@ -67,7 +67,7 @@ export async function GET(_req: Request, { params }: Params) {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const body = await readBody(req, analyticsPatchSchema);
     const { clarityProjectId: id, clarityApiToken: token, googleSiteVerification: gsv, googleAnalyticsId: ga } = body;
     // One locked write: the project id, the token and the saved visitor numbers change together or not at all.

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { requireStoreOwnerPage } from "@/lib/api/admin-auth";
+import { requireStoreAccessPage } from "@/lib/api/admin-auth";
 import { UsersContentLoading } from "@/components/loading/list-loadings";
 import { parseCustomerQuery } from "@/lib/customer-query";
 import { CUSTOMER_PAGE_SIZE, listStoreCustomers } from "@/lib/customers";
@@ -12,7 +12,7 @@ import { UserClient } from "./components/client";
 /** The store's customers, 50 a page (?page=N), searched (?q=) and filtered (column titles) on the server over all of them. */
 const UsersPage = async ({ params, searchParams }: { params: Promise<{ storeId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) => {
   const { storeId } = await params;
-  await requireStoreOwnerPage(storeId);
+  await requireStoreAccessPage(storeId);
   const query = parseCustomerQuery(await searchParams);
   // Started, not awaited: UserClient reads it with use() inside the <Suspense> below. When a filter changes, the
   // rows on screen stay until the new ones arrive (the boundary is not keyed on purpose).

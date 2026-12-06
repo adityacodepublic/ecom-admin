@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { requireSessionStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { requireSessionStoreAccessResponse } from "@/lib/api/admin-auth";
 import { changeStoreSlug } from "@/lib/store-slug";
 
 /** Changes the store's URL name. 400 = not allowed, 409 = taken. The old URL stops working. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ storeId: string }> }) {
   try {
     const { storeId } = await params;
-    const owner = await requireSessionStoreOwnerResponse(storeId);
+    const owner = await requireSessionStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
     const body = await req.json();
 

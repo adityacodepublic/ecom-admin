@@ -26,8 +26,24 @@ model Store {
   // variants    Variant[]     @relation("StoreToVariant")
   orders     Order[]     @relation("StoreToOrder")
   media      MediaImage[] @relation("StoreToMedia")
+  members    StoreMember[] @relation("StoreToMember")
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
+}
+
+model StoreMember {
+  id         String    @id @default(uuid())
+  storeId    String
+  store      Store     @relation("StoreToMember", fields: [storeId], references: [id], onDelete: Cascade)
+  email      String
+  userId     String?   // null while invite is pending; set to Clerk userId on accept
+  tokenHash  String?   // sha256(token) while invite is pending; cleared on accept
+  invitedAt  DateTime  @default(now())
+  acceptedAt DateTime?
+
+  @@unique([storeId, email])
+  @@index([userId])
+  @@index([storeId])
 }
 
 

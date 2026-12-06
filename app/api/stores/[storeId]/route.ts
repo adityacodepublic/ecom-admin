@@ -23,11 +23,14 @@ export async function DELETE(
       select: { slug: true, customDomain: true, customDomainVerified: true },
     });
 
-    // Library rows first, then the store, in ONE transaction: if the store delete fails
-    // (it still has products etc.) the library rows come back. Cloudinary files stay.
+    // Library rows & teammates first, then the store, in ONE transaction: if the store delete fails
+    // (it still has products etc.) the rows come back. Cloudinary files stay.
     // Only this user's own store is touched.
-    const [, , store] = await prismadb.$transaction([
+    const [, , , store] = await prismadb.$transaction([
       prismadb.mediaImage.deleteMany({
+        where: { storeId: resolvedParams.storeId, store: { userId } },
+      }),
+      prismadb.storeMember.deleteMany({
         where: { storeId: resolvedParams.storeId, store: { userId } },
       }),
       // Saved carts have no relation to the store: removed here, only when the store is this user's.

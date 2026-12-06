@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import Navbar from "@/components/navbar";
 import { NavbarLoading } from "@/components/loading/navbar-loading";
-import { requireStoreOwnerPage } from "@/lib/api/admin-auth";
+import { requireStoreAccessPage } from "@/lib/api/admin-auth";
 
 export default async function DashboardLayout({
   children,
@@ -12,7 +12,7 @@ export default async function DashboardLayout({
   params: Promise<{ storeId: string }>;
 }) {
   const { storeId } = await params;
-  await requireStoreOwnerPage(storeId);
+  await requireStoreAccessPage(storeId);
 
   return (
     <>

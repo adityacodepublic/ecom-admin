@@ -1,4 +1,4 @@
-import { requireStoreOwner } from "@/lib/api/admin-auth";
+import { requireStoreAccess } from "@/lib/api/admin-auth";
 import { errorResponse, json, readBody } from "@/lib/api/http";
 import { getAdminOrder } from "@/lib/orders/queries";
 import { adminQuoteSchema, adminSaveQuote } from "@/lib/orders/quote";
@@ -13,7 +13,7 @@ type Params = { params: Promise<{ storeId: string; orderId: string }> };
 export async function PUT(req: Request, { params }: Params) {
   try {
     const { storeId, orderId } = await params;
-    const adminUserId = await requireStoreOwner(storeId);
+    const adminUserId = await requireStoreAccess(storeId);
     const body = await readBody(req, adminQuoteSchema);
     const { id } = await adminSaveQuote(storeId, parseOrderRef(orderId), adminUserId, body);
     return json({ order: await getAdminOrder(storeId, { id }) });

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import prismadb from "@/lib/prismadb";
-import { requireStoreOwner } from "@/lib/api/admin-auth";
+import { requireStoreAccess } from "@/lib/api/admin-auth";
 import { errorResponse, json, readBody } from "@/lib/api/http";
 import { OrderError } from "@/lib/orders/errors";
 import { faviconSchema, logoSchema, parseFavicon, parseLogo, parseLogoOnly, updateStoreSettings } from "@/lib/store-settings";
@@ -31,7 +31,7 @@ const read = async (storeId: string) => {
 export async function GET(_req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const { name, logo, logoOnly, favicon } = await read(storeId);
     return json({ branding: { name, logo, logoOnly, favicon } });
   } catch (error) {
@@ -43,7 +43,7 @@ export async function GET(_req: Request, { params }: Params) {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const body = await readBody(req, brandingPatchSchema);
     // One locked write: the name, the logo, logoOnly and the favicon change together or not at all.
     const { name, logo, logoOnly, favicon } = body;

@@ -16,7 +16,7 @@ export default async function SetupLayout({
 
   const store = await prismadb.store.findFirst({
     where: {
-      userId,
+      OR: [{ userId }, { members: { some: { userId } } }],
     },
     select: { id: true },
   });

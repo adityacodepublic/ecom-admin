@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { CreditCard, DollarSign, Package } from "lucide-react";
 
-import { requireStoreOwnerPage } from "@/lib/api/admin-auth";
+import { requireStoreAccessPage } from "@/lib/api/admin-auth";
 import { Separator } from "@/components/ui/separator";
 import { Heading } from "@/components/ui/heading";
 import { ChartLoading, OrderNumbersLoading, TotalsLoading, VisitorsLoading, InsightsLoading } from "@/components/loading/dashboard-loadings";
@@ -50,7 +50,7 @@ const TotalCards = async ({ data }: { data: Promise<[number, number, number]> })
  */
 const DashboardPage: React.FC<DashboardPageProps> = async ({ params, searchParams }) => {
   const { storeId } = await params;
-  await requireStoreOwnerPage(storeId);
+  await requireStoreAccessPage(storeId);
   const days = parseRange((await searchParams).days); // the Insights range (?days=)
   const minimized = parseMinimized((await cookies()).get(minimizedCookie(storeId))?.value);
 

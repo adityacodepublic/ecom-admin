@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import prismadb from "@/lib/prismadb";
-import { requireStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { requireStoreAccessResponse } from "@/lib/api/admin-auth";
 import { parsePaging } from "@/lib/api/validate";
 
 /**
@@ -13,7 +13,7 @@ import { parsePaging } from "@/lib/api/validate";
 export async function GET(req: Request, { params }: { params: Promise<{ storeId: string }> }) {
   try {
     const { storeId } = await params;
-    const owner = await requireStoreOwnerResponse(storeId);
+    const owner = await requireStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
 
     const paging = parsePaging(new URL(req.url).searchParams);

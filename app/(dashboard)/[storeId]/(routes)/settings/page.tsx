@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { requireStoreOwnerPage } from "@/lib/api/admin-auth";
+import { requireStoreAccessPage } from "@/lib/api/admin-auth";
 import prismadb from "@/lib/prismadb";
 
 import { parseContact } from "@/lib/contact";
@@ -11,6 +11,7 @@ import { parseOrderSettings } from "@/lib/orders/settings";
 import { SettingsForm } from "./components/settings-form";
 import { ContactSection } from "./components/contact-section";
 import { TransferCard } from "./components/transfer-card";
+import { TeamCard } from "./components/team-card";
 import { AgentAccessCard } from "./components/agent-access-card";
 import { OrderSettingsCard } from "./components/order-settings-card";
 import { CustomDomainCard } from "./components/custom-domain-card";
@@ -21,20 +22,21 @@ const SettingsPage = async ({
   params: Promise<{ storeId: string }>;
 }) => {
   const resolvedParams = await params;
-  const userId = await requireStoreOwnerPage(resolvedParams.storeId);
+  const userId = await requireStoreAccessPage(resolvedParams.storeId);
 
-  const store = await prismadb.store.findFirst({
+  const store = await prismadb.store.findUnique({
     where: {
       id: resolvedParams.storeId,
-      userId,
     },
     // SettingsForm is a client component: only the columns it uses (never agentAccess).
-    select: { id: true, name: true, slug: true, customDomain: true, customDomainVerified: true, settings: true },
+    select: { id: true, userId: true, name: true, slug: true, customDomain: true, customDomainVerified: true, settings: true },
   });
 
   if (!store) {
     redirect("/");
   }
+
+  const isOwner = store.userId === userId;
 
   // Every section reads the store row loaded above (no second read of the same row).
   const orderSettings = parseOrderSettings(store.settings);
@@ -63,8 +65,14 @@ const SettingsPage = async ({
         <OrderSettingsCard storeId={store.id} initial={orderSettings} contact={{ phone: contact.phone, whatsapp: contact.whatsapp }} />
         <h3 className="pt-4 text-lg font-semibold tracking-tight">Agent</h3>
         <AgentAccessCard storeId={store.id} />
-        <h3 className="pt-4 text-lg font-semibold tracking-tight">Ownership</h3>
-        <TransferCard storeId={store.id} storeName={store.name} storeSlug={store.slug} />
+        <h3 className="pt-4 text-lg font-semibold tracking-tight">Team</h3>
+        <TeamCard storeId={store.id} isOwner={isOwner} />
+        {isOwner && (
+          <>
+            <h3 className="pt-4 text-lg font-semibold tracking-tight">Ownership</h3>
+            <TransferCard storeId={store.id} storeName={store.name} storeSlug={store.slug} />
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { requireStoreOwnerPage } from "@/lib/api/admin-auth";
+import { requireStoreAccessPage } from "@/lib/api/admin-auth";
 import { OrdersContentLoading } from "@/components/loading/list-loadings";
 import { ADMIN_LIST_KEYS, filtersAsText, orderListQuerySchema } from "@/lib/orders/list-query";
 import { filterLabels, listAdminOrders } from "@/lib/orders/queries";
@@ -12,7 +12,7 @@ const PAGE_SIZE = 20;
 
 const OrdersPage = async ({ params, searchParams }: { params: Promise<{ storeId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) => {
   const { storeId } = await params;
-  await requireStoreOwnerPage(storeId);
+  await requireStoreAccessPage(storeId);
 
   // Filters come from the URL. A bad value is simply ignored.
   const q = { ...parseUrlQuery(orderListQuerySchema, ADMIN_LIST_KEYS, await searchParams), pageSize: PAGE_SIZE };
