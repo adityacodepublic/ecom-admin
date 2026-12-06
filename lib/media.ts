@@ -3,12 +3,15 @@
 /** Where an image is used. id: the product / category id, the page name (home, category, product) for "page", the store id for "logo" / "favicon", or "navbar" / "footer" for "chrome". */
 export type MediaUsage = { type: "product" | "category" | "categoryBanner" | "page" | "logo" | "favicon" | "chrome" | "description"; id: string; label: string };
 
+export const MEDIA_ALT_MAX = 200;
+
 export type MediaItem = {
   id: string;
   url: string;
   publicId: string | null;
   source: "upload" | "url";
   name: string;
+  alt: string | null;
   createdAt: string;
   usedIn: MediaUsage[];
 };

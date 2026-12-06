@@ -46,9 +46,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ storeId:
       : Prisma.sql`m."createdAt" DESC, m."id"`;
 
     const rows = await prismadb.$queryRaw<
-      { id: string; url: string; publicId: string | null; source: string; name: string; createdAt: Date }[]
+      { id: string; url: string; publicId: string | null; source: string; name: string; alt: string | null; createdAt: Date }[]
     >(Prisma.sql`
-      SELECT m."id", m."url", m."publicId", m."source", m."name", m."createdAt"
+      SELECT m."id", m."url", m."publicId", m."source", m."name", m."alt", m."createdAt"
       FROM "MediaImage" m
       WHERE m."storeId" = ${storeId} ${search} ${unused}
       ORDER BY ${order}
@@ -64,6 +64,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ storeId:
       publicId: r.publicId,
       source: r.source === "url" ? "url" : "upload",
       name: r.name,
+      alt: r.alt,
       createdAt: r.createdAt.toISOString(),
       usedIn: usage.get(r.url) ?? [],
     }));
@@ -116,6 +117,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ storeId
       publicId: row.publicId,
       source: row.source === "url" ? "url" : "upload",
       name: row.name,
+      alt: row.alt,
       createdAt: row.createdAt.toISOString(),
       usedIn: [],
     };

@@ -250,6 +250,7 @@ model MediaImage {
   publicId  String? // Cloudinary id. Empty for a plain link (source "url")
   source    String   @default("upload") // "upload" (Cloudinary file we own) | "url" (link only)
   name      String   @default("") // original file name, shown and searched
+  alt       String?
   createdAt DateTime @default(now())
 
   @@unique([storeId, url])

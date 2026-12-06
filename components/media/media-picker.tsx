@@ -53,6 +53,7 @@ function MediaPickerContent({
       if (cur.some((s) => s.url === item.url)) return cur;
       return multiple ? [...cur, item] : [item];
     });
+  const updateSelected = (item: MediaItem) => setSelected((cur) => cur.map((s) => (s.id === item.id ? item : s)));
   const forget = (url: string) => setSelected((cur) => cur.filter((s) => s.url !== url));
 
   const confirm = () => {
@@ -93,6 +94,7 @@ function MediaPickerContent({
               selected={selected}
               existingUrls={multiple ? existingUrls : []}
               onToggle={toggle}
+              onUpdated={updateSelected}
               onDeleted={forget}
               onGoUpload={() => setTab("upload")}
             />

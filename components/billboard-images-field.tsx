@@ -10,7 +10,7 @@ import { thumbUrl } from "@/lib/media";
 import type { BillboardImage } from "@/lib/home-layout";
 import { isVideoUrl, parseVideoUrl } from "@/lib/video";
 
-type Ordered = { url: string; order: number; href?: string; width?: number; height?: number };
+type Ordered = { url: string; order: number; href?: string; alt?: string; width?: number; height?: number };
 
 /** Reads an image's natural pixel dimensions in the browser (for 0-CLS natural billboard sizing); returns {} on timeout/error. */
 function probeDimensions(url: string): Promise<{ width?: number; height?: number }> {
@@ -46,7 +46,16 @@ export const BillboardImagesField = ({ value, onChange, disabled, invalid }: Bil
   const images = value ?? [];
 
   const show = () => {
-    setDraft(images.map((image, i) => ({ url: image.url, href: image.href, width: image.width, height: image.height, order: i + 1 })));
+    setDraft(
+      images.map((image, i) => ({
+        url: image.url,
+        href: image.href,
+        alt: image.alt,
+        width: image.width,
+        height: image.height,
+        order: i + 1,
+      })),
+    );
     setOpen(true);
   };
   const done = async () => {
@@ -57,7 +66,8 @@ export const BillboardImagesField = ({ value, onChange, disabled, invalid }: Bil
           return { url: image.url, href: "" };
         }
         const dims = image.width && image.height ? { width: image.width, height: image.height } : await probeDimensions(image.url);
-        return { url: image.url, href: (image.href ?? "").trim(), ...dims };
+        const alt = image.alt?.trim();
+        return { url: image.url, href: (image.href ?? "").trim(), ...(alt ? { alt } : {}), ...dims };
       }),
     );
     onChange(enriched);
