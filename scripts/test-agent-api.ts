@@ -44,10 +44,10 @@ async function makeStore(name: string, owner: string) {
   const store = await prismadb.store.create({ data: { name, userId: owner, slug: `${TAG}-${name}`.toLowerCase() } });
   createdStores.push(store.id);
   const category = await prismadb.category.create({
-    data: { storeId: store.id, name: `cat-${name}`, imageUrl: "https://x.test/c.png" },
+    data: { storeId: store.id, name: `cat-${name}`, slug: `cat-${name}`.toLowerCase(), imageUrl: "https://x.test/c.png" },
   });
   const product = await prismadb.product.create({
-    data: { storeId: store.id, categoryId: category.id, name: `prod-${name}`, price: "10.00", quantity: 5, maxQuantity: 5 },
+    data: { storeId: store.id, categoryId: category.id, name: `prod-${name}`, slug: `prod-${name}`.toLowerCase(), price: "10.00", quantity: 5, maxQuantity: 5 },
   });
   const filter = await prismadb.filter.create({ data: { storeId: store.id, name: `${TAG}-filter-${name}` } });
   return { store, category, product, filter };
@@ -416,7 +416,7 @@ async function main() {
 
     // response size guard
     const bigLabel = "y".repeat(1_000_000);
-    await prismadb.category.createMany({ data: Array.from({ length: 4 }, (_, i) => ({ storeId: A.store.id, name: `${bigLabel}${i}`, imageUrl: "https://x.test/c.png" })) });
+    await prismadb.category.createMany({ data: Array.from({ length: 4 }, (_, i) => ({ storeId: A.store.id, name: `${bigLabel}${i}`, slug: `${bigLabel}-${i}`.toLowerCase(), imageUrl: "https://x.test/c.png" })) });
     let g = await proxy(tokL, "GET", "categories");
     check("response guard: > 3.5 MB -> 413 with the pagination hint", g.status === 413 && g.body?.error === "Response too large. Use ?page=1&pageSize=50", { s: g.status, e: g.body?.error });
     g = await proxy(tokL, "GET", "categories?page=1&pageSize=2");

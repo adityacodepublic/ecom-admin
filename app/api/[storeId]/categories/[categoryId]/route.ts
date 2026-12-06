@@ -4,6 +4,7 @@ import { requireStoreAccessResponse } from "@/lib/api/admin-auth";
 import prismadb from "@/lib/prismadb";
 import { inUseResponse } from "@/lib/api/validate";
 import { readBanner } from "@/lib/api/category-banner";
+import { uniqueCategorySlug } from "@/lib/catalog-slug";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -30,7 +31,7 @@ export async function GET(
         id: resolvedParams.categoryId,
         storeId: resolvedParams.storeId,
       },
-      select: { id: true, name: true, imageUrl: true, banner: true, updatedAt: true },
+      select: { id: true, name: true, slug: true, imageUrl: true, banner: true, updatedAt: true },
     });
 
     return NextResponse.json(category, { headers: corsHeaders });
@@ -111,11 +112,16 @@ export async function PATCH(
     // The record must belong to THIS store (ids alone are not enough).
     const inStore = await prismadb.category.findFirst({
       where: { id: resolvedParams.categoryId, storeId: resolvedParams.storeId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!inStore) {
       return new NextResponse("Not found", { status: 404 });
     }
+
+    const slug =
+      inStore.name !== name
+        ? await uniqueCategorySlug(resolvedParams.storeId, name, resolvedParams.categoryId)
+        : undefined;
 
     const category = await prismadb.category.update({
       where: {
@@ -123,6 +129,7 @@ export async function PATCH(
       },
       data: {
         name,
+        ...(slug ? { slug } : {}),
         imageUrl,
         ...(banner.data && { banner: banner.data }),
       },

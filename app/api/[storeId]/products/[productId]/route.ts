@@ -6,6 +6,7 @@ import prismadb from "@/lib/prismadb";
 import { toPaise } from "@/lib/money";
 import { categoryInStore, valuesInStore, isStockQuantity, isMaxQuantity } from "@/lib/api/store-refs";
 import { checkFilterItems, checkImages, checkPrice, inUseResponse } from "@/lib/api/validate";
+import { uniqueProductSlug } from "@/lib/catalog-slug";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -83,6 +84,7 @@ export async function GET(
       select: {
         id: true,
         name: true,
+        slug: true,
         price: true,
         quantity: true,
         maxQuantity: true,
@@ -101,6 +103,7 @@ export async function GET(
           select: {
             id: true,
             name: true,
+            slug: true,
           },
         },
         filteritems: {
@@ -243,11 +246,16 @@ export async function PATCH(
     // The record must belong to THIS store (ids alone are not enough).
     const inStore = await prismadb.product.findFirst({
       where: { id: resolvedParams.productId, storeId: resolvedParams.storeId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!inStore) {
       return new NextResponse("Not found", { status: 404 });
     }
+
+    const nextSlug =
+      inStore.name !== name
+        ? await uniqueProductSlug(resolvedParams.storeId, name, resolvedParams.productId)
+        : undefined;
 
     if (!(await categoryInStore(resolvedParams.storeId, categoryId))) {
       return new NextResponse("Category not found in this store", { status: 400 });
@@ -268,6 +276,7 @@ export async function PATCH(
         where: { id: resolvedParams.productId },
         data: {
           name,
+          ...(nextSlug ? { slug: nextSlug } : {}),
           price: checkedPrice.data,
           categoryId,
           description,

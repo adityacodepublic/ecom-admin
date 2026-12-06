@@ -4,6 +4,7 @@ import { requireStoreAccessResponse } from "@/lib/api/admin-auth";
 import prismadb from "@/lib/prismadb";
 import { isPageError, pageBody, readPage } from "@/lib/api/paginate";
 import { readBanner } from "@/lib/api/category-banner";
+import { uniqueCategorySlug } from "@/lib/catalog-slug";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,9 +41,12 @@ export async function POST(
     const banner = readBanner(body.banner);
     if (!banner.ok) return new NextResponse(banner.error, { status: 400 });
 
+    const slug = await uniqueCategorySlug(resolvedParams.storeId, name);
+
     const category = await prismadb.category.create({
       data: {
         name,
+        slug,
         imageUrl,
         banner: banner.data ?? [],
         storeId: resolvedParams.storeId,
@@ -79,6 +83,7 @@ export async function GET(
       select: {
         id: true,
         name: true,
+        slug: true,
         imageUrl: true,
         banner: true,
         updatedAt: true,

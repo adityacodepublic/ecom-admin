@@ -61,7 +61,7 @@ async function main() {
   storeIds.push(store.id);
   const S = store.id;
 const banner = [{ url: "https://x.test/b1.png", href: "" }, { url: "https://x.test/b2.png", href: "/a" }];
-  const category = await prismadb.category.create({ data: { storeId: S, name: "cat", imageUrl: "https://x.test/c.png", banner } });
+  const category = await prismadb.category.create({ data: { storeId: S, name: "cat", slug: "cat", imageUrl: "https://x.test/c.png", banner } });
   const filter = await prismadb.filter.create({ data: { storeId: S, name: `${TAG}-f` } });
   const value = await prismadb.value.create({ data: { filterId: filter.id, unit: "GB", value: "8" } });
   const product = await prismadb.product.create({
@@ -69,6 +69,7 @@ const banner = [{ url: "https://x.test/b1.png", href: "" }, { url: "https://x.te
       storeId: S,
       categoryId: category.id,
       name: "prod",
+      slug: "prod",
       price: "10.00",
       quantity: 5,
       maxQuantity: 5,

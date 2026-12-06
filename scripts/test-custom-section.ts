@@ -31,7 +31,7 @@ async function main() {
   const a = await prismadb.store.create({ data: { name: "A", userId: "user_zz_a", slug: "zz-custom-test-a" } });
   const b = await prismadb.store.create({ data: { name: "B", userId: "user_zz_b", slug: "zz-custom-test-b" } });
   try {
-    const catB = await prismadb.category.create({ data: { storeId: b.id, name: "c", imageUrl: "https://x.test/c.png" } });
+    const catB = await prismadb.category.create({ data: { storeId: b.id, name: "c", slug: "c", imageUrl: "https://x.test/c.png" } });
 
     const ok = await put(a.id, "user_zz_a", custom({ title: "T", height: 300, data: { deals: { source: "products", search: "under 20000", limit: 8 }, cats: { source: "categories" } } }));
     check("valid custom section saves", ok.status === 200, ok);
