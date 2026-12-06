@@ -66,7 +66,7 @@ async function checkLayout(storeId: string, kind: PageKind, body: unknown): Prom
   const addCategory = (id?: string) => id && id !== CURRENT_CATEGORY && categoryIds.add(id);
   for (const s of layout) {
     if (s.type === "productList") addCategory(s.settings.categoryId);
-    if (s.type === "custom") for (const q of Object.values(s.settings.data)) if (q.source === "products") addCategory(q.categoryId);
+    if (s.type === "custom") for (const q of Object.values(s.settings.queries)) if (q.source === "products") addCategory(q.categoryId);
   }
   if (categoryIds.size) {
     const count = await prismadb.category.count({ where: { id: { in: Array.from(categoryIds) }, storeId } });
