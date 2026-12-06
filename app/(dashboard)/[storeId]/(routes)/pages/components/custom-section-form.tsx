@@ -176,26 +176,33 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
       </div>
 
       <div className="rounded-lg border">
-        <div className="flex items-center justify-between px-3 py-2.5 hover:bg-muted/40">
+        <div
+          role="button"
+          tabIndex={0}
+          aria-expanded={advancedOpen}
+          onClick={() => setAdvancedOpen((v) => !v)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setAdvancedOpen((v) => !v);
+            }
+          }}
+          className="flex cursor-pointer select-none items-center justify-between px-3 py-2.5 hover:bg-muted/40"
+        >
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setAdvancedOpen((v) => !v)}
-              className="text-left text-sm font-medium"
-            >
-              Advanced
-            </button>
+            <span className="text-sm font-medium">Advanced</span>
             <Popover>
               <PopoverTrigger asChild>
                 <button
                   type="button"
                   aria-label="How STORE_DATA, Editable fields, and Queries work"
+                  onClick={(e) => e.stopPropagation()}
                   className="rounded-full p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <Info className="h-3.5 w-3.5" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-[min(28rem,92vw)] space-y-3 text-xs">
+              <PopoverContent align="start" onClick={(e) => e.stopPropagation()} className="w-[min(28rem,92vw)] space-y-3 text-xs">
                 <p className="font-medium text-foreground">
                   Your HTML reads everything from <code>window.STORE_DATA</code>:
                 </p>
@@ -221,14 +228,7 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
               </PopoverContent>
             </Popover>
           </div>
-          <button
-            type="button"
-            aria-label={advancedOpen ? "Collapse Advanced" : "Expand Advanced"}
-            onClick={() => setAdvancedOpen((v) => !v)}
-            className="p-0.5 text-muted-foreground hover:text-foreground"
-          >
-            {advancedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          </button>
+          {advancedOpen ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
         </div>
 
         {advancedOpen && (
