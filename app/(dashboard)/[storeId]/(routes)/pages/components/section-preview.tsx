@@ -73,7 +73,7 @@ export const SectionPreview = ({
         hasRenderedRef.current = true;
         setUpdating(false);
         setReady(true);
-      } else if (d?.type === "section-preview-height" && typeof d.height === "number" && d.height > 0) {
+      } else if (d?.type === "section-preview-height" && typeof d.height === "number" && d.height >= 20) {
         setHeight(d.height);
         if (hasRenderedRef.current) setReady(true);
       }
