@@ -87,6 +87,7 @@ export async function GET(
         quantity: true,
         maxQuantity: true,
         description: true,
+        updatedAt: true,
         images: {
           orderBy: {
             order: "asc",

@@ -4,6 +4,7 @@ import { requireStoreAccessPage } from "@/lib/api/admin-auth";
 import prismadb from "@/lib/prismadb";
 import { customPageLayoutSchema, defaultLayouts, PAGES, pageLayoutSchemas, type PageLayout, type PageName } from "@/lib/home-layout";
 import { customPagesOf } from "@/lib/page-layouts";
+import { parseSeoSettings } from "@/lib/seo-settings";
 import { parseFooterHtml, parseNavbarHtml } from "@/lib/store-settings";
 import { storeUrl } from "@/lib/store-url";
 import { PagesEditor } from "./components/pages-editor";
@@ -47,6 +48,7 @@ const PagesPage = async ({ params }: { params: Promise<{ storeId: string }> }) =
           customPages={customPages}
           navbarHtml={parseNavbarHtml(store.settings)}
           footerHtml={parseFooterHtml(store.settings)}
+          initialSeo={parseSeoSettings(store.settings)}
           storeUrl={storeUrl(store.slug)}
           categories={categories.map((c) => ({ value: c.id, label: c.name }))}
           products={products.map((p) => ({ value: p.id, label: p.name }))}

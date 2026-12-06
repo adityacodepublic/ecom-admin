@@ -30,7 +30,7 @@ export async function GET(
         id: resolvedParams.categoryId,
         storeId: resolvedParams.storeId,
       },
-      select: { id: true, name: true, imageUrl: true, banner: true },
+      select: { id: true, name: true, imageUrl: true, banner: true, updatedAt: true },
     });
 
     return NextResponse.json(category, { headers: corsHeaders });

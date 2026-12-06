@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import axios from "axios";
 import { toast } from "react-hot-toast";
-import { ExternalLink, Plus, Trash } from "lucide-react";
+import { ExternalLink, Globe, Plus, Trash } from "lucide-react";
 
 import { AlertModal } from "@/components/modals/alert-modal";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,11 @@ import { Modal } from "@/components/ui/modal";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PAGES, normalizeRoute, pageLabels, routeProblem, routeTakenMessage, type PageLayout, type PageName } from "@/lib/home-layout";
+import type { StoreSeoSettings } from "@/lib/seo-settings";
 import type { Option } from "./section-form";
 import { ChromeEditor } from "./chrome-editor";
 import { PageLayoutEditor } from "./page-layout-editor";
+import { PageSeoModal, type SeoTarget } from "./page-seo-modal";
 
 interface PagesEditorProps {
   layouts: Record<PageName, PageLayout>;
@@ -25,6 +27,7 @@ interface PagesEditorProps {
   customPages: Record<string, PageLayout>;
   navbarHtml: string;
   footerHtml: string;
+  initialSeo: StoreSeoSettings;
   storeUrl: string;
   categories: Option[];
   products: Option[];
@@ -117,16 +120,26 @@ const NewPageModal = ({ storeId, storeUrl, taken, onCreated, onClose }: NewPageM
 };
 
 /** One tab per store page, then one per custom page. All tabs stay mounted, so switching never loses a page's state. */
-export const PagesEditor = ({ layouts, customPages, navbarHtml, footerHtml, ...rest }: PagesEditorProps) => {
+export const PagesEditor = ({ layouts, customPages, navbarHtml, footerHtml, initialSeo, ...rest }: PagesEditorProps) => {
   const { storeId } = useParams<{ storeId: string }>();
   const [routes, setRoutes] = useState<string[]>(Object.keys(customPages));
   const [tab, setTab] = useState<string>("home");
   const [creating, setCreating] = useState(false);
   const [deleteRoute, setDeleteRoute] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [seo, setSeo] = useState<StoreSeoSettings>(initialSeo);
+  const [seoTarget, setSeoTarget] = useState<SeoTarget | null>(null);
 
   // The custom page whose tab is open (its Delete page button sits at the end of the tab row).
   const activeRoute = tab.startsWith("custom:") ? tab.slice("custom:".length) : null;
+  const activeSeoTarget: SeoTarget | null = tab === "home" ? { type: "home" } : activeRoute ? { type: "custom", route: activeRoute } : null;
+  const activeSeoValue =
+    activeSeoTarget?.type === "home"
+      ? seo.home
+      : activeSeoTarget?.type === "custom"
+        ? seo.pages?.[activeSeoTarget.route]
+        : undefined;
+  const hasCustomSeo = Boolean(activeSeoValue?.title || activeSeoValue?.description || activeSeoValue?.ogImage);
 
   const onCreated = (route: string) => {
     setRoutes((r) => [...r, route].sort());
@@ -155,6 +168,15 @@ export const PagesEditor = ({ layouts, customPages, navbarHtml, footerHtml, ...r
       <Heading title="Pages" description="Arrange the blocks of the store pages, top to bottom. Add your own pages with New page." />
       <Separator />
       {creating && <NewPageModal storeId={storeId} storeUrl={rest.storeUrl} taken={routes} onCreated={onCreated} onClose={() => setCreating(false)} />}
+      {seoTarget && (
+        <PageSeoModal
+          storeId={storeId}
+          target={seoTarget}
+          initial={(seoTarget.type === "home" ? seo.home : seo.pages?.[seoTarget.route]) ?? {}}
+          onSaved={setSeo}
+          onClose={() => setSeoTarget(null)}
+        />
+      )}
       <AlertModal isOpen={deleteRoute !== null} onClose={() => setDeleteRoute(null)} onConfirm={confirmDelete} loading={deleting} />
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex flex-wrap items-center gap-2">
@@ -174,10 +196,21 @@ export const PagesEditor = ({ layouts, customPages, navbarHtml, footerHtml, ...r
           <Button type="button" variant="outline" size="sm" onClick={() => setCreating(true)}>
             <Plus className="mr-1.5 h-4 w-4" /> New page
           </Button>
-          {activeRoute && (
-            <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => setDeleteRoute(activeRoute)}>
-              <Trash className="mr-1.5 h-4 w-4" /> Delete page
-            </Button>
+          {(activeSeoTarget || activeRoute) && (
+            <div className="ml-auto flex items-center gap-2">
+              {activeSeoTarget && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setSeoTarget(activeSeoTarget)}>
+                  <Globe className="mr-1.5 h-4 w-4" />
+                  SEO
+                  {hasCustomSeo && <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-primary" aria-label="Custom SEO set" />}
+                </Button>
+              )}
+              {activeRoute && (
+                <Button type="button" variant="outline" size="sm" onClick={() => setDeleteRoute(activeRoute)}>
+                  <Trash className="mr-1.5 h-4 w-4" /> Delete page
+                </Button>
+              )}
+            </div>
           )}
         </div>
         {PAGES.map((page) => (

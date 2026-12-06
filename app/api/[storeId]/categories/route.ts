@@ -81,6 +81,7 @@ export async function GET(
         name: true,
         imageUrl: true,
         banner: true,
+        updatedAt: true,
       },
     });
 
