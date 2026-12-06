@@ -136,19 +136,6 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
       )}
 
       <div className="space-y-1.5">
-        <Label>Queries</Label>
-        <DataQueriesEditor
-          value={queries}
-          onChange={(nextQueries) => {
-            setQueries(nextQueries);
-            emit({ queries: nextQueries });
-          }}
-          categories={withCurrent}
-          page={page}
-        />
-      </div>
-
-      <div className="space-y-1.5">
         <Label htmlFor="custom-height">Initial placeholder height (px)</Label>
         <p className="text-xs text-muted-foreground">Used only while loading; the frame then auto-resizes up to 20,000 px.</p>
         <Input
@@ -171,12 +158,25 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
           onClick={() => setAdvancedOpen((v) => !v)}
           className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm font-medium hover:bg-muted/40"
         >
-          <span>Advanced: Code &amp; schema</span>
+          <span>Advanced: Code, queries &amp; schema</span>
           {advancedOpen ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
         </button>
 
         {advancedOpen && (
           <div className="space-y-4 border-t p-3">
+            <div className="space-y-1.5">
+              <Label>Queries</Label>
+              <DataQueriesEditor
+                value={queries}
+                onChange={(nextQueries) => {
+                  setQueries(nextQueries);
+                  emit({ queries: nextQueries });
+                }}
+                categories={withCurrent}
+                page={page}
+              />
+            </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="custom-html">HTML</Label>
               <p className="text-xs text-muted-foreground">

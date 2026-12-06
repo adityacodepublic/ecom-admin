@@ -12,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertModal } from "@/components/modals/alert-modal";
-import { Modal } from "@/components/ui/modal";
 import {
   isFixedType,
   pageSectionTypes,
@@ -24,6 +23,7 @@ import {
   type SectionType,
 } from "@/lib/home-layout";
 import type { Option } from "./section-form";
+import { SectionEditStudio } from "./section-edit-studio";
 import { SectionPreview } from "./section-preview";
 import { fixedBlockInfo } from "./fixed-blocks";
 
@@ -187,17 +187,29 @@ export const PageLayoutEditor = ({ page, route, initialLayout, storeUrl, categor
     <div className="space-y-4">
       <AlertModal isOpen={deleteIndex !== null} onClose={() => setDeleteIndex(null)} onConfirm={confirmDelete} loading={saving} />
       {editing && editingType && (
-        <Modal
+        <SectionEditStudio
           title={`Edit: ${sectionTypeLabels[editingType]}`}
-          description={fixedInfo ? "A fixed block: it shows your store's own data, which is edited elsewhere." : editingType === "markdown" ? "Write formatted text. Save to make it live." : "The preview follows your changes. Save to make them live."}
-          isOpen
+          description={
+            fixedInfo
+              ? "A fixed block: it shows your store's own data, which is edited elsewhere."
+              : editingType === "markdown"
+                ? "Write formatted text. Save to make it live."
+                : "The preview follows your changes live. Save to make them live."
+          }
           onClose={cancelEdit}
-          className="max-h-[90vh] max-w-5xl overflow-y-auto"
+          preview={
+            editingType !== "markdown" ? (
+              <DraftPreview
+                connect={connectDraft}
+                storeUrl={storeUrl}
+                page={page}
+                itemId={previewId}
+                section={{ ...layout[editing.index], settings: editing.settings } as PageSection}
+              />
+            ) : undefined
+          }
         >
           <div className="space-y-4">
-            {/* While editing, the preview follows the form, before it is saved. */}
-            {/* A Markdown block needs no live preview: its editor already shows the formatted text. */}
-            {editingType !== "markdown" && <DraftPreview connect={connectDraft} storeUrl={storeUrl} page={page} itemId={previewId} section={{ ...layout[editing.index], settings: editing.settings } as PageSection} />}
             {fixedInfo && (
               <div className="space-y-3 rounded-md border bg-muted/40 p-3">
                 <p className="text-sm">{fixedInfo.text}</p>
@@ -231,7 +243,7 @@ export const PageLayoutEditor = ({ page, route, initialLayout, storeUrl, categor
               />
             )}
           </div>
-        </Modal>
+        </SectionEditStudio>
       )}
 
       {/* Add a block: a pill that stays in the top right corner while the page scrolls. */}
