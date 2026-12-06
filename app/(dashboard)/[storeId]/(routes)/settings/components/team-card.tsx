@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, LogOut, Trash2, UserPlus } from "lucide-react";
+import { Copy, LogOut, Trash2, UserPlus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-hot-toast";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import type { MemberSummary } from "@/lib/members";
 
-import { SettingRow, SettingsList, SettingsModal, useOpen } from "./setting-row";
+import { SettingRow, SettingsModal, useOpen } from "./setting-row";
 
 async function call(url: string, init?: RequestInit): Promise<{ data: any; error: string | null }> {
   try {
@@ -116,6 +116,59 @@ const InviteLinkModal = ({ url, email, onClose }: { url: string; email: string; 
   );
 };
 
+const ManageTeamModal = ({
+  members,
+  removingId,
+  onRemove,
+  onClose,
+}: {
+  members: MemberSummary[];
+  removingId: string | null;
+  onRemove: (member: MemberSummary) => void;
+  onClose: () => void;
+}) => (
+  <Modal title="Manage teammates" description="" isOpen onClose={onClose} className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+    <div className="space-y-4">
+      {members.length === 0 ? (
+        <p className="py-4 text-center text-sm text-muted-foreground">No teammates or pending invites yet.</p>
+      ) : (
+        <div className="divide-y rounded-lg border">
+          {members.map((m) => (
+            <div key={m.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{m.email}</p>
+                <p className="text-xs text-muted-foreground">
+                  {m.status === "active"
+                    ? `Teammate · joined ${formatDate(m.acceptedAt ?? m.invitedAt)}`
+                    : m.status === "expired"
+                      ? `Invite expired · sent ${formatDate(m.invitedAt)}`
+                      : `Pending invite · sent ${formatDate(m.invitedAt)}`}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={removingId === m.id}
+                onClick={() => onRemove(m)}
+                className="shrink-0 text-destructive hover:text-destructive"
+              >
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                {m.status === "active" ? "Remove" : "Revoke"}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex justify-end">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Close
+        </Button>
+      </div>
+    </div>
+  </Modal>
+);
+
 const LeaveModal = ({ storeId, onClose }: { storeId: string; onClose: () => void }) => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -156,11 +209,12 @@ const LeaveModal = ({ storeId, onClose }: { storeId: string; onClose: () => void
   );
 };
 
-export const TeamCard = ({ storeId, isOwner }: { storeId: string; isOwner: boolean }) => {
+export const TeamRow = ({ storeId, isOwner }: { storeId: string; isOwner: boolean }) => {
   const [members, setMembers] = useState<MemberSummary[] | undefined>(undefined);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [created, setCreated] = useState<{ url: string; email: string } | null>(null);
   const inviteOpen = useOpen();
+  const manageOpen = useOpen();
   const leaveOpen = useOpen();
 
   const load = useCallback(async () => {
@@ -183,76 +237,47 @@ export const TeamCard = ({ storeId, isOwner }: { storeId: string; isOwner: boole
 
   return (
     <>
-      <SettingsList>
-        {isOwner && (
-          <SettingRow
-            title="Teammates"
-            summary={
-              members === undefined
-                ? "Loading..."
-                : members.length === 0
-                  ? "Only you"
-                  : `${members.filter((m) => m.status === "active").length} active · ${members.filter((m) => m.status !== "active").length} pending`
-            }
-            action={
+      {isOwner ? (
+        <SettingRow
+          title="Teammates"
+          summary={
+            members === undefined
+              ? "Loading..."
+              : members.length === 0
+                ? "Only you"
+                : `${members.filter((m) => m.status === "active").length} active · ${members.filter((m) => m.status !== "active").length} pending`
+          }
+          action={
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={manageOpen.show}>
+                <Users className="mr-1.5 h-4 w-4" />
+                Manage
+              </Button>
               <Button type="button" variant="outline" size="sm" onClick={inviteOpen.show}>
                 <UserPlus className="mr-1.5 h-4 w-4" />
                 Invite
               </Button>
-            }
-          />
-        )}
-
-        {members?.map((m) => (
-          <div
-            key={m.id}
-            className="flex items-center justify-between gap-4 px-4 py-3 text-sm"
-          >
-            <div className="min-w-0">
-              <p className="truncate font-medium">{m.email}</p>
-              <p className="text-xs text-muted-foreground">
-                {m.status === "active"
-                  ? `Teammate · joined ${formatDate(m.acceptedAt ?? m.invitedAt)}`
-                  : m.status === "expired"
-                    ? `Invite expired · sent ${formatDate(m.invitedAt)}`
-                    : `Pending invite · sent ${formatDate(m.invitedAt)}`}
-              </p>
             </div>
-            {isOwner && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={removingId === m.id}
-                onClick={() => remove(m)}
-                className="text-destructive hover:text-destructive"
-              >
-                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                {m.status === "active" ? "Remove" : "Revoke"}
-              </Button>
-            )}
-          </div>
-        ))}
-
-        {!isOwner && (
-          <SettingRow
-            title="Your access"
-            summary="Teammate (full store access)"
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={leaveOpen.show}
-                className="text-destructive hover:text-destructive"
-              >
-                <LogOut className="mr-1.5 h-4 w-4" />
-                Leave store
-              </Button>
-            }
-          />
-        )}
-      </SettingsList>
+          }
+        />
+      ) : (
+        <SettingRow
+          title="Teammates"
+          summary="Teammate (full store access)"
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={leaveOpen.show}
+              className="text-destructive hover:text-destructive"
+            >
+              <LogOut className="mr-1.5 h-4 w-4" />
+              Leave store
+            </Button>
+          }
+        />
+      )}
 
       {inviteOpen.open && (
         <InviteModal
@@ -268,6 +293,15 @@ export const TeamCard = ({ storeId, isOwner }: { storeId: string; isOwner: boole
 
       {created && (
         <InviteLinkModal url={created.url} email={created.email} onClose={() => setCreated(null)} />
+      )}
+
+      {manageOpen.open && (
+        <ManageTeamModal
+          members={members ?? []}
+          removingId={removingId}
+          onRemove={remove}
+          onClose={manageOpen.hide}
+        />
       )}
 
       {leaveOpen.open && <LeaveModal storeId={storeId} onClose={leaveOpen.hide} />}

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "react-hot-toast";
-import { Copy, ExternalLink, Undo2, X } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink, Undo2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,15 +54,52 @@ const CopyRow = ({ value, label, openHref, openLabel }: { value: string; label: 
 // and this text is never sent (the field state stays empty).
 const SAVED_MASK = "\u2022".repeat(24);
 
-/** One part of the form: a numbered heading, a short explanation, then the field. */
-const Step = ({ n, title, optional, children }: { n: number; title: string; optional?: boolean; children: React.ReactNode }) => (
-  <section className="space-y-3 rounded-lg bg-muted/30 p-4">
-    <div className="flex items-center gap-2">
-      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/30 text-[11px] font-medium text-muted-foreground">{n}</span>
-      <h4 className="text-sm font-medium">{title}</h4>
-      {optional && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Optional</span>}
-    </div>
-    {children}
+/** One collapsible step of the form: shows a green tick when completed, opens on click. */
+const Step = ({
+  n,
+  title,
+  optional,
+  completed,
+  open,
+  onToggle,
+  children,
+}: {
+  n: number;
+  title: string;
+  optional?: boolean;
+  completed?: boolean;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) => (
+  <section className="rounded-lg bg-muted/30">
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={open}
+      className="flex w-full items-center justify-between gap-2 p-4 text-left"
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        {completed ? (
+          <span
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"
+            aria-label="Completed"
+          >
+            <Check className="h-3 w-3" strokeWidth={3} />
+          </span>
+        ) : (
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-muted-foreground/30 text-[11px] font-medium text-muted-foreground">
+            {n}
+          </span>
+        )}
+        <h4 className="truncate text-sm font-medium">{title}</h4>
+        {optional && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Optional</span>}
+      </div>
+      <ChevronDown
+        className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+      />
+    </button>
+    {open && <div className="space-y-3 px-4 pb-4">{children}</div>}
   </section>
 );
 
@@ -93,6 +130,8 @@ const AnalyticsModal = ({
   const [gaInput, setGaInput] = useState(initialGoogleAnalytics);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [openStep, setOpenStep] = useState<number | null>(null);
+  const toggleStep = (n: number) => setOpenStep((cur) => (cur === n ? null : n));
 
   const id = value.trim().toLowerCase();
   const idError = id && !CLARITY_PROJECT_ID.test(id) ? `${CLARITY_PROJECT_ID_ERROR}.` : "";
@@ -140,7 +179,7 @@ const AnalyticsModal = ({
         Clarity is free. It records how visitors use your store: heatmaps, session recordings, funnels and where visitors come from.
       </p>
 
-      <Step n={1} title="Connect your Clarity project">
+      <Step n={1} title="Connect your Clarity project" completed={!!id && !idError} open={openStep === 1} onToggle={() => toggleStep(1)}>
         <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
           <li>
             Create a project at{" "}
@@ -162,7 +201,7 @@ const AnalyticsModal = ({
         </div>
       </Step>
 
-      <Step n={2} title="Show visitor numbers on your dashboard" optional>
+      <Step n={2} title="Show visitor numbers on your dashboard" optional completed={(showSaved || !!newToken) && !tokenError} open={openStep === 2} onToggle={() => toggleStep(2)}>
         <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
           <li>
             In{" "}
@@ -222,7 +261,7 @@ const AnalyticsModal = ({
         </div>
       </Step>
 
-      <Step n={3} title="Connect Google Analytics 4" optional>
+      <Step n={3} title="Connect Google Analytics 4" optional completed={!!gaId && !gaError} open={openStep === 3} onToggle={() => toggleStep(3)}>
         <p className="text-sm text-muted-foreground">
           Google Analytics is free. It counts visitors, where they come from and what they do, next to your other Google reports.
         </p>
@@ -260,7 +299,7 @@ const AnalyticsModal = ({
         </div>
       </Step>
 
-      <Step n={4} title="Verify your store in Google Search Console" optional>
+      <Step n={4} title="Verify your store in Google Search Console" optional completed={gsv.ok && !!gsv.token} open={openStep === 4} onToggle={() => toggleStep(4)}>
         <p className="text-sm text-muted-foreground">
           Search Console is free. It shows how your store appears in Google Search, which searches bring visitors, and any indexing problems.
         </p>
