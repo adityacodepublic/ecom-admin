@@ -59,7 +59,7 @@ async function main() {
     check("4b. search '_' finds only names with a real _", (await find("_")).sort().join() === ["50%_off.png", "a_b.png"].join());
 
     // 5: transaction rollback. Store b gets a category, so deleting the store must fail.
-    await db.category.create({ data: { storeId: b.id, name: "zz", imageUrl: "https://example.com/zz-thumb.png" } });
+    await db.category.create({ data: { storeId: b.id, name: "zz", slug: "zz", imageUrl: "https://example.com/zz-thumb.png" } });
     await db.mediaImage.create({ data: { storeId: b.id, url: "https://example.com/keep.png", source: "url", name: "keep" } });
     let threw = false;
     try {
@@ -83,7 +83,7 @@ async function main() {
     await db.store.update({ where: { id: a.id }, data: { pageLayouts: { home: [{ id: "x", type: "carousel", settings: { images: [{ url: inBlock.url, href: "" }] } }] } } });
     check("6b. url in a page block (carousel): file is kept", (await fileStillReferenced(db, inBlock)) === "a page block uses it");
     const inBanner = await jsonRow("banner");
-    await db.category.create({ data: { storeId: a.id, name: "zz-banner", imageUrl: "https://example.com/t.png", banner: [{ url: inBanner.url, href: "" }] } });
+    await db.category.create({ data: { storeId: a.id, name: "zz-banner", slug: "zz-banner", imageUrl: "https://example.com/t.png", banner: [{ url: inBanner.url, href: "" }] } });
     check("6c. url in a category billboard: file is kept", (await fileStillReferenced(db, inBanner)) === "a category billboard uses it");
     const inLogo = await jsonRow("logo");
     await db.store.update({ where: { id: b.id }, data: { settings: { logo: inLogo.url } } });

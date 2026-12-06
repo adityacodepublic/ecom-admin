@@ -52,8 +52,8 @@ async function main() {
   const a = await prismadb.store.create({ data: { name: "A", userId: "user_zz_a", slug: "zz-pages-test-a" } });
   const b = await prismadb.store.create({ data: { name: "B", userId: "user_zz_b", slug: "zz-pages-test-b" } });
   try {
-    const catA = await prismadb.category.create({ data: { storeId: a.id, name: "a", imageUrl: "https://x.test/a.png" } });
-    const catB = await prismadb.category.create({ data: { storeId: b.id, name: "c", imageUrl: "https://x.test/c.png" } });
+    const catA = await prismadb.category.create({ data: { storeId: a.id, name: "a", slug: "a", imageUrl: "https://x.test/a.png" } });
+    const catB = await prismadb.category.create({ data: { storeId: b.id, name: "c", slug: "c", imageUrl: "https://x.test/c.png" } });
     const A = "user_zz_a";
 
     // the defaults are valid layouts of their pages

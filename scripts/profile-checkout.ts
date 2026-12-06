@@ -21,9 +21,9 @@ async function main() {
   const OWNER = "zz-prof-owner";
   const tag = `zz-prof-${Date.now()}`;
   const store = await client.store.create({ data: { name: "prof", userId: OWNER, slug: tag, settings: Prisma.DbNull } });
-  const category = await client.category.create({ data: { storeId: store.id, name: "t", imageUrl: "" } });
+  const category = await client.category.create({ data: { storeId: store.id, name: "t", slug: "t", imageUrl: "" } });
   const products = await Promise.all(
-    Array.from({ length: 10 }, (_, i) => client.product.create({ data: { storeId: store.id, categoryId: category.id, name: `P${i}`, price: "10.00", quantity: 1000, maxQuantity: 10 } })),
+    Array.from({ length: 10 }, (_, i) => client.product.create({ data: { storeId: store.id, categoryId: category.id, name: `P${i}`, slug: `p${i}`, price: "10.00", quantity: 1000, maxQuantity: 10 } })),
   );
   const customer = `zz_prof_c_${Date.now()}`;
   const contact = { fname: "Prof", email: "prof@example.com", phone: "+91 98765 43210" };

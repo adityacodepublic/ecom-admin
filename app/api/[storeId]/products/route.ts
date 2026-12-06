@@ -6,6 +6,7 @@ import { toPaise } from "@/lib/money";
 import { categoryInStore, valuesInStore, isStockQuantity, isMaxQuantity } from "@/lib/api/store-refs";
 import { isPageError, pageBody, readPage } from "@/lib/api/paginate";
 import { checkFilterItems, checkImages, checkPrice } from "@/lib/api/validate";
+import { uniqueProductSlug } from "@/lib/catalog-slug";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -87,9 +88,12 @@ export async function POST(
       return new NextResponse("Filter value not found in this store", { status: 400 });
     }
 
+    const slug = await uniqueProductSlug(resolvedParams.storeId, name);
+
     const product = await prismadb.product.create({
       data: {
         name,
+        slug,
         price: checkedPrice.data,
         isFeatured,
         isArchived,
@@ -206,6 +210,7 @@ export async function GET(
       select: {
         id: true,
         name: true,
+        slug: true,
         price: true,
         quantity: true,
         maxQuantity: true,
@@ -226,6 +231,7 @@ export async function GET(
           select: {
             id: true,
             name: true,
+            slug: true,
           },
         },
         filteritems: {

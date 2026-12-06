@@ -49,9 +49,9 @@ const lines = (r: Res) => (r.body?.items ?? []).map((i: any) => `${i.name}:${i.o
 async function makeStore(name: string) {
   const store = await prismadb.store.create({ data: { name, userId: "zz-cart-owner", slug: `${TAG}-${name}`.toLowerCase() } });
   createdStores.push(store.id);
-  const category = await prismadb.category.create({ data: { storeId: store.id, name: "t", imageUrl: "" } });
+  const category = await prismadb.category.create({ data: { storeId: store.id, name: "t", slug: "t", imageUrl: "" } });
   const product = (name: string, quantity: number, maxQuantity = 10, isArchived = false) =>
-    prismadb.product.create({ data: { storeId: store.id, categoryId: category.id, name, price: "19.99", quantity, maxQuantity, isArchived } });
+    prismadb.product.create({ data: { storeId: store.id, categoryId: category.id, name, slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, price: "19.99", quantity, maxQuantity, isArchived } });
   return { store, product };
 }
 

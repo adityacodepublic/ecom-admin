@@ -75,9 +75,9 @@ async function makeStore(name: string, settings?: object) {
     data: { name, userId: OWNER, slug: `${TAG}-${name}`.toLowerCase(), settings: settings ? { orders: settings } : Prisma.DbNull },
   });
   createdStores.push(store.id);
-  const category = await prismadb.category.create({ data: { storeId: store.id, name: "t", imageUrl: "" } });
+  const category = await prismadb.category.create({ data: { storeId: store.id, name: "t", slug: "t", imageUrl: "" } });
   const product = (name: string, price: string, quantity: number, maxQuantity = 10, isArchived = false) =>
-    prismadb.product.create({ data: { storeId: store.id, categoryId: category.id, name, price, quantity, maxQuantity, isArchived } });
+    prismadb.product.create({ data: { storeId: store.id, categoryId: category.id, name, slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, price, quantity, maxQuantity, isArchived } });
   return { store, product };
 }
 
@@ -625,7 +625,7 @@ async function main() {
   const qc = `zz_ord_qc_${Date.now()}`;
   createdUsers.push(qc);
   const bolt = await Q.product("Bolt", "10.00", 100, 50);
-  const gate = await prismadb.product.create({ data: { storeId: Q.store.id, categoryId: bolt.categoryId, name: "Custom gate", price: null, quantity: 5, maxQuantity: 5 } });
+  const gate = await prismadb.product.create({ data: { storeId: Q.store.id, categoryId: bolt.categoryId, name: "Custom gate", slug: "custom-gate", price: null, quantity: 5, maxQuantity: 5 } });
   const qCart = (quote?: boolean) => ({ items: [{ productId: bolt.id, quantity: 2 }, { productId: gate.id, quantity: 1 }], address: newAddress, contact: contact("qc"), ...(quote === undefined ? {} : { quote }) });
   const qOrder = (id: string) => prismadb.order.findUniqueOrThrow({ where: { id } });
   const decide = (orderId: string, body: object, customer = qc) => call(quoteRoute.POST, { method: "POST", params: { storeId: Q.store.id, orderId }, customer, body });
@@ -753,7 +753,7 @@ async function main() {
   const pc = `zz_ord_pc_${Date.now()}`;
   createdUsers.push(pc);
   const pen = await PB.product("Pen", "5.00", 20, 10);
-  const customPen = await prismadb.product.create({ data: { storeId: PB.store.id, categoryId: pen.categoryId, name: "Custom pen", price: null, quantity: 5, maxQuantity: 5 } });
+  const customPen = await prismadb.product.create({ data: { storeId: PB.store.id, categoryId: pen.categoryId, name: "Custom pen", slug: "custom-pen", price: null, quantity: 5, maxQuantity: 5 } });
   const pbCart = (productId: string, quantity: number, quote: boolean) => ({ items: [{ productId, quantity }], address: newAddress, contact: contact("pc"), quote, ...(quote ? {} : { paymentMethod: "COD" }) });
 
   check("buttons: a side with no buttons -> VALIDATION", (await qErr(updateOrderSettings(PB.store.id, { productButtons: { withPrice: { main: [], secondary: [] } } }))) === "VALIDATION");
