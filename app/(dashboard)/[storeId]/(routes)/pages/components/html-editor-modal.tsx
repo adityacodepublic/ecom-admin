@@ -117,14 +117,15 @@ function HtmlEditorModalContent({ initialValue, onClose, onSave }: Omit<HtmlEdit
   const [draft, setDraft] = useState(initialValue);
   const errors = useMemo(() => validateCustomHtml(draft), [draft]);
   const hasErrors = errors.length > 0;
+  const isDirty = draft !== initialValue;
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="flex h-[90dvh] w-[calc(100vw-2rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0">
         <div className="shrink-0 border-b px-5 py-3.5 pr-12">
-          <DialogTitle className="text-base font-semibold">Edit HTML</DialogTitle>
+          <DialogTitle className="text-base font-semibold">HTML</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Syntax-highlighted HTML, inline &lt;style&gt;, and &lt;script&gt;. Fix any errors below to save.
+            HTML, &lt;style&gt;, and &lt;script&gt;. No vh units.
           </DialogDescription>
         </div>
 
@@ -148,19 +149,27 @@ function HtmlEditorModalContent({ initialValue, onClose, onSave }: Omit<HtmlEdit
             {hasErrors ? `${errors.length} ${errors.length === 1 ? "error" : "errors"}` : `${draft.length.toLocaleString()} chars · Valid`}
           </span>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={hasErrors}
-              onClick={() => {
-                onSave(draft);
-                onClose();
-              }}
-            >
-              Save HTML
-            </Button>
+            {isDirty ? (
+              <>
+                <Button type="button" variant="outline" onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={hasErrors}
+                  onClick={() => {
+                    onSave(draft);
+                    onClose();
+                  }}
+                >
+                  Save HTML
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="outline" onClick={onClose}>
+                Close
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>

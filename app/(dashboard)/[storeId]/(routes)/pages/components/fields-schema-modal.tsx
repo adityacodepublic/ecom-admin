@@ -263,10 +263,10 @@ function FieldsSchemaModalContent({ initialFields, onClose, onSave }: Omit<Field
   const nextId = () => idCounter.current++;
   const [rows, setRows] = useState<DraftField[]>(() => initialFields.map((f) => toDraft(f, nextId)));
 
-  const validation = useMemo(() => {
-    const candidate = rows.map(fromDraft);
-    return sectionSettingsSchemas.custom.shape.fields.safeParse(candidate);
-  }, [rows]);
+  const initialSnapshot = useMemo(() => JSON.stringify(initialFields), [initialFields]);
+  const candidate = useMemo(() => rows.map(fromDraft), [rows]);
+  const isDirty = useMemo(() => JSON.stringify(candidate) !== initialSnapshot, [candidate, initialSnapshot]);
+  const validation = useMemo(() => sectionSettingsSchemas.custom.shape.fields.safeParse(candidate), [candidate]);
 
   const errorMessage = validation.success
     ? null
@@ -278,17 +278,15 @@ function FieldsSchemaModalContent({ initialFields, onClose, onSave }: Omit<Field
     <Dialog open onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="flex h-[88dvh] w-[calc(100vw-2rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0">
         <div className="shrink-0 border-b px-5 py-3.5 pr-12">
-          <DialogTitle className="text-base font-semibold">Editable fields schema</DialogTitle>
+          <DialogTitle className="text-base font-semibold">Editable fields</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Define the inputs store owners see in the Content form. Available in HTML as <code>STORE_DATA.props.&lt;key&gt;</code>.
+            Inputs shown in the Content form (<code>STORE_DATA.props.&lt;key&gt;</code>).
           </DialogDescription>
         </div>
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/20 p-5">
           {rows.length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No editable fields yet. Add one below to generate a Content form for this block.
-            </p>
+            <p className="py-8 text-center text-sm text-muted-foreground">No fields yet.</p>
           )}
           {rows.map((row, idx) => (
             <FieldRow
@@ -335,21 +333,29 @@ function FieldsSchemaModalContent({ initialFields, onClose, onSave }: Omit<Field
             {rows.length} / {CUSTOM_FIELDS_MAX} fields
           </span>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              disabled={!validation.success}
-              onClick={() => {
-                if (validation.success) {
-                  onSave(validation.data);
-                  onClose();
-                }
-              }}
-            >
-              Save fields
-            </Button>
+            {isDirty ? (
+              <>
+                <Button type="button" variant="outline" onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  disabled={!validation.success}
+                  onClick={() => {
+                    if (validation.success) {
+                      onSave(validation.data);
+                      onClose();
+                    }
+                  }}
+                >
+                  Save fields
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="outline" onClick={onClose}>
+                Close
+              </Button>
+            )}
           </div>
         </div>
       </DialogContent>
