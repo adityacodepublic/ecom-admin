@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Code2, Database, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, Database, Info, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   CURRENT_CATEGORY,
   sectionSettingsSchemas,
@@ -175,14 +176,60 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
       </div>
 
       <div className="rounded-lg border">
-        <button
-          type="button"
-          onClick={() => setAdvancedOpen((v) => !v)}
-          className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm font-medium hover:bg-muted/40"
-        >
-          <span>Advanced</span>
-          {advancedOpen ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
-        </button>
+        <div className="flex items-center justify-between px-3 py-2.5 hover:bg-muted/40">
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setAdvancedOpen((v) => !v)}
+              className="text-left text-sm font-medium"
+            >
+              Advanced
+            </button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="How STORE_DATA, Editable fields, and Queries work"
+                  className="rounded-full p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  <Info className="h-3.5 w-3.5" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-[min(28rem,92vw)] space-y-3 text-xs">
+                <p className="font-medium text-foreground">
+                  Your HTML reads everything from <code>window.STORE_DATA</code>:
+                </p>
+                <pre className="overflow-x-auto rounded-md border bg-muted/50 p-2.5 font-mono text-[11px] leading-relaxed">
+{`window.STORE_DATA
+├── store:    { name, home }
+├── category: { id, name, image, url }  (category page)
+├── product:  { id, name, price, ... }  (product page)
+├── queries:  { deals: [...], ... }     (from Queries)
+└── props:    { heading: "...", ... }   (from Content form)`}
+                </pre>
+                <ul className="space-y-1.5 text-muted-foreground">
+                  <li>
+                    <strong className="text-foreground">store / category / product</strong>: Filled automatically by the storefront (<code>category</code> only on Category pages, <code>product</code> only on Product pages).
+                  </li>
+                  <li>
+                    <strong className="text-foreground">Editable fields → props</strong>: Define inputs in <em>Editable fields</em> to generate the <em>Content</em> form above; saved values appear in <code>STORE_DATA.props.&lt;key&gt;</code>.
+                  </li>
+                  <li>
+                    <strong className="text-foreground">Queries → queries</strong>: Fetch live products or categories from your catalog; results appear as arrays in <code>STORE_DATA.queries.&lt;name&gt;</code>.
+                  </li>
+                </ul>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <button
+            type="button"
+            aria-label={advancedOpen ? "Collapse Advanced" : "Expand Advanced"}
+            onClick={() => setAdvancedOpen((v) => !v)}
+            className="p-0.5 text-muted-foreground hover:text-foreground"
+          >
+            {advancedOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </button>
+        </div>
 
         {advancedOpen && (
           <div className="space-y-3 border-t p-3">
