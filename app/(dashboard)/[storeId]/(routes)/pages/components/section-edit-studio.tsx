@@ -88,16 +88,9 @@ export function SectionEditStudio({ title, description, onClose, preview, childr
           </div>
         )}
 
-        {/* Split workspace */}
+        {/* Split workspace: preview on left, form on right */}
         {hasPreview ? (
           <div className="flex min-h-0 flex-1 overflow-hidden">
-            <div
-              className={`min-h-0 w-full shrink-0 overflow-y-auto border-r bg-background p-4 sm:p-5 lg:block lg:w-[440px] xl:w-[480px] ${
-                mobileTab === "edit" ? "block" : "hidden"
-              }`}
-            >
-              {children}
-            </div>
             <div
               className={`min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/30 p-4 sm:p-6 lg:block ${
                 mobileTab === "preview" ? "block" : "hidden"
@@ -112,6 +105,13 @@ export function SectionEditStudio({ title, description, onClose, preview, childr
               >
                 {preview}
               </div>
+            </div>
+            <div
+              className={`min-h-0 w-full shrink-0 overflow-y-auto border-l bg-background p-4 sm:p-5 lg:block lg:w-[440px] xl:w-[480px] ${
+                mobileTab === "edit" ? "block" : "hidden"
+              }`}
+            >
+              {children}
             </div>
           </div>
         ) : (
