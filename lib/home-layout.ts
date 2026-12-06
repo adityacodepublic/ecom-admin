@@ -95,6 +95,9 @@ export const MARKDOWN_STYLE = {
 } as const;
 /** Injected data above this many bytes is refused (the page would get slow): lower the limits. */
 export const CUSTOM_DATA_MAX_BYTES = 200_000;
+export const CUSTOM_FIELDS_MAX = 30;
+export const CUSTOM_LIST_ITEMS_MAX = 50;
+export const CUSTOM_PROPS_MAX_BYTES = 100_000;
 export const CUSTOM_DATA_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/;
 // The frame is sized to its content, so a viewport unit (vh) would make the page grow with its own frame.
 const VIEWPORT_UNIT = /\d\s*(?:[sld]?vh)\b/i;
@@ -110,6 +113,47 @@ export const dataQuerySchema = z.discriminatedUnion("source", [
   z.object({ source: z.literal("categories") }),
 ]);
 export type DataQuery = z.infer<typeof dataQuerySchema>;
+
+const customFieldBase = {
+  key: z.string().regex(CUSTOM_DATA_NAME, "Field keys: letters, digits, _ (start with a letter, 32 at most)"),
+  label: z.string().trim().min(1, "Field label is required").max(80),
+  description: z.string().trim().max(200).optional(),
+};
+
+const hasUniqueKeys = (items: { key: string }[]) => new Set(items.map((i) => i.key)).size === items.length;
+
+const leafFieldVariants = [
+  z.object({ ...customFieldBase, type: z.literal("text") }),
+  z.object({ ...customFieldBase, type: z.literal("textarea") }),
+  z.object({ ...customFieldBase, type: z.literal("number") }),
+  z.object({ ...customFieldBase, type: z.literal("boolean") }),
+  z.object({ ...customFieldBase, type: z.literal("url") }),
+  z.object({ ...customFieldBase, type: z.literal("color") }),
+  z.object({ ...customFieldBase, type: z.literal("image") }),
+  z.object({ ...customFieldBase, type: z.literal("images") }),
+  z.object({
+    ...customFieldBase,
+    type: z.literal("select"),
+    options: z.array(z.string().trim().min(1).max(80)).min(1, "Select needs at least 1 option").max(30),
+  }),
+] as const;
+
+export const customLeafFieldSchema = z.discriminatedUnion("type", [...leafFieldVariants]);
+export type CustomLeafField = z.infer<typeof customLeafFieldSchema>;
+
+export const customFieldSchema = z.discriminatedUnion("type", [
+  ...leafFieldVariants,
+  z.object({
+    ...customFieldBase,
+    type: z.literal("list"),
+    itemFields: z
+      .array(customLeafFieldSchema)
+      .min(1, "List needs at least 1 item field")
+      .max(12, "At most 12 item fields per list")
+      .refine(hasUniqueKeys, "Item field keys must be unique"),
+  }),
+]);
+export type CustomField = z.infer<typeof customFieldSchema>;
 
 export const DEFAULT_ASPECT_RATIO = { desktop: "2.4:1", mobile: "2:1" } as const;
 
@@ -187,12 +231,22 @@ export const sectionSettingsSchemas = {
       .max(CUSTOM_HTML_MAX, "HTML is too large (300,000 characters at most; an agent request is capped at 400 KB)")
       .refine((h) => !VIEWPORT_UNIT.test(h) && !VIEWPORT_CLASS.test(h), "Do not use vh units (or the h-screen and dvh classes): the frame is sized to the content. Use px, rem or %.")
       .describe("HTML, with Tailwind classes or inline <style>, and <script>"),
-    data: z
-      .record(z.string().regex(CUSTOM_DATA_NAME, "Data names: letters, digits, _ (start with a letter, 32 at most)"), dataQuerySchema)
+    queries: z
+      .record(z.string().regex(CUSTOM_DATA_NAME, "Query names: letters, digits, _ (start with a letter, 32 at most)"), dataQuerySchema)
       .default({})
-      .refine((d) => !("store" in d), 'The data name "store" is reserved')
-      .refine((d) => Object.keys(d).length <= 10, "At most 10 data queries")
-      .describe("Named data queries, available as STORE_DATA.<name>"),
+      .refine((d) => Object.keys(d).length <= 10, "At most 10 queries")
+      .describe("Named queries, available as STORE_DATA.queries.<name>"),
+    fields: z
+      .array(customFieldSchema)
+      .max(CUSTOM_FIELDS_MAX, `At most ${CUSTOM_FIELDS_MAX} fields`)
+      .default([])
+      .refine(hasUniqueKeys, "Field keys must be unique")
+      .describe("Editable props schema for the admin form"),
+    props: z
+      .record(z.string().regex(CUSTOM_DATA_NAME, "Prop keys: letters, digits, _ (start with a letter, 32 at most)"), z.unknown())
+      .default({})
+      .refine((p) => JSON.stringify(p).length <= CUSTOM_PROPS_MAX_BYTES, `Props are too large (${CUSTOM_PROPS_MAX_BYTES} bytes at most)`)
+      .describe("Editable prop values, available as STORE_DATA.props.<key>"),
   }),
   // ---- fixed blocks: they show the store's own data, which is edited elsewhere in the admin. Once per page.
   categories: z.object({}), // home: the category icons (each category's name and thumbnail)
@@ -248,9 +302,6 @@ export const pageSectionTypes: Record<PageKind, SectionType[]> = {
   custom: ["carousel", "productList", "markdown", "custom"],
 };
 
-/** Custom data names the page itself fills in (STORE_DATA.category on the category page, STORE_DATA.product on the product page). */
-export const pageReservedDataNames: Record<PageKind, string[]> = { home: [], category: ["category"], product: ["product"], custom: [] };
-
 const anyPageSections = [sectionSchema("carousel"), sectionSchema("productList"), sectionSchema("markdown"), sectionSchema("custom")] as const;
 export const homeSectionSchema = z.discriminatedUnion("type", [sectionSchema("categories"), ...anyPageSections]);
 export const categorySectionSchema = z.discriminatedUnion("type", [
@@ -267,16 +318,11 @@ export const productSectionSchema = z.discriminatedUnion("type", [
 
 type AnySection = { type: string; settings: unknown };
 
-/** Fixed blocks at most once; custom components may not use the data names the page fills in. */
+/** Fixed blocks at most once per page. */
 const checkPage = (page: PageKind) => (sections: AnySection[], ctx: z.RefinementCtx) => {
   const seen = new Set<string>();
   sections.forEach((s, i) => {
-    if (s.type === "custom") {
-      const names = Object.keys((s.settings as { data?: Record<string, unknown> }).data ?? {});
-      for (const reserved of pageReservedDataNames[page]) {
-        if (names.includes(reserved)) ctx.addIssue({ code: "custom", path: [i, "settings", "data", reserved], message: `The data name "${reserved}" is filled in by the ${page} page itself` });
-      }
-    } else if (isFixedType(s.type)) {
+    if (isFixedType(s.type)) {
       if (seen.has(s.type)) ctx.addIssue({ code: "custom", path: [i, "type"], message: `"${s.type}" is a fixed block and can be used once on the ${page} page` });
       seen.add(s.type);
     }

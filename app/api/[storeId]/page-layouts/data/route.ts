@@ -14,7 +14,7 @@ export async function OPTIONS() {
 }
 
 /**
- * What the `data` block of a custom section returns: ?data=<url-encoded JSON>, e.g.
+ * What the `queries` block of a custom section returns: ?queries=<url-encoded JSON>, e.g.
  * {"deals":{"source":"products","search":"under 2000","limit":8}}. Optional ?productId= / ?categoryId= give the page the
  * block would sit on (STORE_DATA.product / STORE_DATA.category, and categoryId "current"). The store resolves it (its search and product
  * rules live there), so this asks the store's /preview/data and passes the answer on. Public catalog data only.
@@ -25,12 +25,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ storeId:
     const store = await prismadb.store.findUnique({ where: { id: storeId }, select: { slug: true } });
     if (!store) return NextResponse.json({ error: "Store not found" }, { status: 404, headers: corsHeaders });
 
-    const data = new URL(req.url).searchParams.get("data") ?? "{}";
-    if (data.length > 20_000) return NextResponse.json({ error: "data is too long" }, { status: 400, headers: corsHeaders });
+    const reqSearch = new URL(req.url).searchParams;
+    const queries = reqSearch.get("queries") ?? "{}";
+    if (queries.length > 20_000) return NextResponse.json({ error: "queries is too long" }, { status: 400, headers: corsHeaders });
 
-    const search = new URLSearchParams({ data });
+    const search = new URLSearchParams({ queries });
     for (const key of ["productId", "categoryId"]) {
-      const id = new URL(req.url).searchParams.get(key);
+      const id = reqSearch.get(key);
       if (id && id.length <= 100) search.set(key, id);
     }
     const res = await fetch(`${storeUrl(store.slug)}/preview/data?${search}`, {

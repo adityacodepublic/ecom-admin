@@ -2,8 +2,6 @@
 
 import { Info, Plus, Trash } from "lucide-react";
 import { useRef, useState } from "react";
-import { useController } from "react-hook-form";
-import type { AutoFormFieldProps } from "@autoform/react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,25 +16,7 @@ export interface Option {
   label: string;
 }
 
-// ---------------------------------------------------------------- the HTML box
-
-/** A code box for AutoForm fields with fieldType "code" (the HTML of a custom component). */
-export const CodeField = ({ id, error, inputProps }: AutoFormFieldProps) => {
-  const { field } = useController({ name: id });
-  return (
-    <textarea
-      id={id}
-      rows={12}
-      spellCheck={false}
-      className={`w-full rounded-md border bg-transparent px-3 py-2 font-mono text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${error ? "border-destructive" : "border-input"}`}
-      {...inputProps}
-      {...field}
-      value={field.value ?? ""}
-    />
-  );
-};
-
-// ---------------------------------------------------------------- the data editor
+// ---------------------------------------------------------------- the queries editor
 
 type Source = DataQuery["source"];
 const SOURCE_LABEL: Record<Source, string> = { products: "Products", categories: "Categories" };
@@ -54,7 +34,7 @@ const toRecord = (rows: Row[], dupes: Set<number>, lastGood: Map<number, string>
 const emptyQuery = (source: Source): DataQuery =>
   source === "products" ? { source, featuredOnly: false, limit: 12 } : ({ source } as DataQuery);
 
-/** Item fields of each source: what the HTML finds in STORE_DATA.<name>. */
+/** Item fields of each source: what the HTML finds in STORE_DATA.queries.<name>. */
 const DataHelp = ({ page }: { page: PageKind }) => (
   <Popover>
     <PopoverTrigger asChild>
@@ -68,7 +48,7 @@ const DataHelp = ({ page }: { page: PageKind }) => (
     </PopoverTrigger>
     <PopoverContent align="start" className="w-[min(30rem,90vw)] space-y-2 text-xs">
       <p>
-        Each name becomes a list in the HTML: <code>STORE_DATA.&lt;name&gt;</code>. <code>STORE_DATA.store</code> (name, home) is always there.
+        Each name becomes a list in the HTML: <code>STORE_DATA.queries.&lt;name&gt;</code>. <code>STORE_DATA.store</code> (name, home) is always there.
         {page === "category" && (
           <>
             {" "}
@@ -93,80 +73,84 @@ const DataHelp = ({ page }: { page: PageKind }) => (
   </Popover>
 );
 
-/**
- * The Data field of a custom component, as AutoForm fieldType "dataQueries": one row per named query, with the
- * options that fit its source (categories come from the store, so the picker is always valid). It writes the
- * object the schema expects: { "<name>": { source, ...options } }.
- */
-export const dataQueriesField = (categories: Option[], page: PageKind = "home") => {
-  const DataQueriesField = ({ id }: AutoFormFieldProps) => {
-    const { field } = useController({ name: id });
-    const [{ rows, nextKey }, setState] = useState<{ rows: Row[]; nextKey: number }>(() => {
-      const initial = Object.entries((field.value ?? {}) as Record<string, DataQuery>).map(([name, query], index) => ({
-        key: index,
-        name,
-        query,
-      }));
-      return { rows: initial, nextKey: initial.length };
-    });
-    const lastGood = useRef(new Map<number, string>());
+/** Controlled row editor for custom-component `settings.queries`. */
+export const DataQueriesEditor = ({
+  value,
+  onChange,
+  categories,
+  page = "home",
+}: {
+  value: Record<string, DataQuery>;
+  onChange: (next: Record<string, DataQuery>) => void;
+  categories: Option[];
+  page?: PageKind;
+}) => {
+  const [{ rows, nextKey }, setState] = useState<{ rows: Row[]; nextKey: number }>(() => {
+    const initial = Object.entries(value ?? {}).map(([name, query], index) => ({
+      key: index,
+      name,
+      query,
+    }));
+    return { rows: initial, nextKey: initial.length };
+  });
+  const lastGood = useRef(new Map<number, string>());
 
-    const duplicates = (list: Row[]) => {
-      const seen = new Set<string>();
-      const dupes = new Set<number>();
-      for (const r of list) (seen.has(r.name) ? dupes.add(r.key) : seen.add(r.name));
-      return dupes;
-    };
+  const duplicates = (list: Row[]) => {
+    const seen = new Set<string>();
+    const dupes = new Set<number>();
+    for (const r of list) (seen.has(r.name) ? dupes.add(r.key) : seen.add(r.name));
+    return dupes;
+  };
 
-    const commit = (next: Row[], nextId = nextKey) => {
-      const dupes = duplicates(next);
-      for (const r of next) if (!dupes.has(r.key)) lastGood.current.set(r.key, r.name);
-      setState({ rows: next, nextKey: nextId });
-      field.onChange(toRecord(next, dupes, lastGood.current));
-    };
+  const commit = (next: Row[], nextId = nextKey) => {
+    const dupes = duplicates(next);
+    for (const r of next) if (!dupes.has(r.key)) lastGood.current.set(r.key, r.name);
+    setState({ rows: next, nextKey: nextId });
+    onChange(toRecord(next, dupes, lastGood.current));
+  };
 
-    const update = (key: number, patch: Partial<Row>) => commit(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-    const updateQuery = (key: number, patch: Record<string, unknown>) =>
-      commit(
-        rows.map((r) => {
-          if (r.key !== key) return r;
-          const merged: Record<string, unknown> = { ...r.query, ...patch };
-          for (const k of Object.keys(merged)) if (merged[k] === undefined || merged[k] === "") delete merged[k];
-          return { ...r, query: merged as DataQuery };
-        }),
-      );
+  const update = (key: number, patch: Partial<Row>) => commit(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  const updateQuery = (key: number, patch: Record<string, unknown>) =>
+    commit(
+      rows.map((r) => {
+        if (r.key !== key) return r;
+        const merged: Record<string, unknown> = { ...r.query, ...patch };
+        for (const k of Object.keys(merged)) if (merged[k] === undefined || merged[k] === "") delete merged[k];
+        return { ...r, query: merged as DataQuery };
+      }),
+    );
 
-    const add = () => {
-      let n = 1;
-      const names = new Set(rows.map((r) => r.name));
-      while (names.has(n === 1 ? "products" : `products${n}`)) n++;
-      commit([...rows, { key: nextKey, name: n === 1 ? "products" : `products${n}`, query: emptyQuery("products") }], nextKey + 1);
-    };
+  const add = () => {
+    let n = 1;
+    const names = new Set(rows.map((r) => r.name));
+    while (names.has(n === 1 ? "products" : `products${n}`)) n++;
+    commit([...rows, { key: nextKey, name: n === 1 ? "products" : `products${n}`, query: emptyQuery("products") }], nextKey + 1);
+  };
 
-    const dupes = duplicates(rows);
+  const dupes = duplicates(rows);
 
-    return (
-      <div className="space-y-3">
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span>
-            Each name is available in the HTML as <code>STORE_DATA.&lt;name&gt;</code>
-          </span>
-          <DataHelp page={page} />
-        </div>
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span>
+          Each name is available in the HTML as <code>STORE_DATA.queries.&lt;name&gt;</code>
+        </span>
+        <DataHelp page={page} />
+      </div>
 
-        {rows.length === 0 && <p className="text-sm text-muted-foreground">No data yet. The HTML can only use STORE_DATA.store.</p>}
+      {rows.length === 0 && <p className="text-sm text-muted-foreground">No queries yet. The HTML can still use STORE_DATA.store and STORE_DATA.props.</p>}
 
-        {rows.map((r) => {
-          const q = r.query as Record<string, any>;
-          const nameError = dupes.has(r.key) ? "This name is already used." : !CUSTOM_DATA_NAME.test(r.name) ? "Letters, digits and _ only; start with a letter." : r.name === "store" ? '"store" is reserved.' : "";
+      {rows.map((r) => {
+        const q = r.query as Record<string, any>;
+        const nameError = dupes.has(r.key) ? "This name is already used." : !CUSTOM_DATA_NAME.test(r.name) ? "Letters, digits and _ only; start with a letter." : "";
           return (
             <div key={r.key} className="space-y-3 rounded-md border p-3">
               <div className="grid gap-3 sm:grid-cols-[1fr_11rem_auto] sm:items-start">
                 <div className="grid gap-1">
-                  <Label htmlFor={`${id}-${r.key}-name`} className="text-xs">
+                  <Label htmlFor={`query-${r.key}-name`} className="text-xs">
                     Name
                   </Label>
-                  <Input id={`${id}-${r.key}-name`} aria-label="Data name" placeholder="e.g. deals" value={r.name} className={nameError ? "border-destructive" : ""} onChange={(e) => update(r.key, { name: e.target.value })} />
+                  <Input id={`query-${r.key}-name`} aria-label="Query name" placeholder="e.g. deals" value={r.name} className={nameError ? "border-destructive" : ""} onChange={(e) => update(r.key, { name: e.target.value })} />
                   {nameError && <p className="text-xs text-destructive">{nameError}</p>}
                 </div>
                 <div className="grid gap-1">
@@ -216,8 +200,8 @@ export const dataQueriesField = (categories: Option[], page: PageKind = "home") 
                     <Input placeholder='e.g. "under 2000" or "phone"' value={q.search ?? ""} onChange={(e) => updateQuery(r.key, { search: e.target.value })} />
                   </div>
                   <div className="flex items-end gap-2 pb-2">
-                    <Checkbox id={`${id}-${r.key}-featured`} checked={!!q.featuredOnly} onCheckedChange={(v) => updateQuery(r.key, { featuredOnly: v === true })} />
-                    <Label htmlFor={`${id}-${r.key}-featured`}>Featured products only</Label>
+                    <Checkbox id={`query-${r.key}-featured`} checked={!!q.featuredOnly} onCheckedChange={(v) => updateQuery(r.key, { featuredOnly: v === true })} />
+                    <Label htmlFor={`query-${r.key}-featured`}>Featured products only</Label>
                   </div>
                 </div>
               )}
@@ -226,10 +210,8 @@ export const dataQueriesField = (categories: Option[], page: PageKind = "home") 
         })}
 
         <Button type="button" variant="outline" size="sm" onClick={add}>
-          <Plus className="mr-2 h-4 w-4" /> Add data
+          <Plus className="mr-2 h-4 w-4" /> Add query
         </Button>
       </div>
     );
-  };
-  return DataQueriesField;
 };

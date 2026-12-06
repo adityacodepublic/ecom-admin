@@ -14,7 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BillboardImagesField } from "@/components/billboard-images-field";
 import { BILLBOARD_MAX_WIDTH, CURRENT_CATEGORY, SLIDES_MAX, sectionSettingsSchemas, type PageKind, type SectionType } from "@/lib/home-layout";
-import { CodeField, dataQueriesField, type Option } from "./data-queries-field";
+import { CustomSectionForm } from "./custom-section-form";
+import type { Option } from "./data-queries-field";
 import { MarkdownStoreStyle } from "./markdown-style";
 
 export type { Option };
@@ -275,24 +276,7 @@ const MaxWidthField = ({ id, error }: AutoFormFieldProps) => {
 };
 
 /** The settings schema of a type, with the id fields shown as pickers. */
-const formSchema = (type: SectionType) => {
-  if (type === "custom") {
-    // The HTML is a code box and the data is a row editor (data-queries-field.tsx).
-    const custom = sectionSettingsSchemas.custom;
-    return custom.extend({
-      title: custom.shape.title.superRefine(fieldConfig({ label: "Name", description: "Only shown here in the admin." })),
-      height: custom.shape.height.superRefine(
-        fieldConfig({
-          label: "Initial placeholder height (px)",
-          description: "Used only while loading; the frame then auto-resizes up to 20,000 px.",
-        }),
-      ),
-      html: custom.shape.html.superRefine(
-        fieldConfig({ fieldType: "code", label: "HTML", description: "Inline <style> and <script>. Do not use vh units (the frame fits the content)." }),
-      ),
-      data: custom.shape.data.superRefine(fieldConfig({ fieldType: "dataQueries", label: "Data" })),
-    });
-  }
+const formSchema = (type: Exclude<SectionType, "custom">) => {
   const schema = sectionSettingsSchemas[type] as z.AnyZodObject;
   const fields = Object.fromEntries(
     Object.entries(schema.shape as Record<string, z.ZodTypeAny>).map(([key, field]) => {
@@ -348,6 +332,43 @@ const ChangeListener = ({ onChange }: { onChange: SectionFormProps["onChange"] }
 };
 
 export const SectionForm = ({ page, type, settings, categories, saving, onChange, onSave, onCancel }: SectionFormProps) => {
+  if (type === "custom") {
+    return (
+      <CustomSectionForm
+        page={page}
+        settings={settings}
+        categories={categories}
+        saving={saving}
+        onChange={onChange}
+        onSave={onSave}
+        onCancel={onCancel}
+      />
+    );
+  }
+  return (
+    <StandardSectionForm
+      page={page}
+      type={type}
+      settings={settings}
+      categories={categories}
+      saving={saving}
+      onChange={onChange}
+      onSave={onSave}
+      onCancel={onCancel}
+    />
+  );
+};
+
+const StandardSectionForm = ({
+  page,
+  type,
+  settings,
+  categories,
+  saving,
+  onChange,
+  onSave,
+  onCancel,
+}: Omit<SectionFormProps, "type"> & { type: Exclude<SectionType, "custom"> }) => {
   const schema = useMemo(() => new ZodProvider(formSchema(type)), [type]);
   const formComponents = useMemo(() => {
     // On the category and product pages a products query can use "this page's category".
@@ -359,8 +380,6 @@ export const SectionForm = ({ page, type, settings, categories, saving, onChange
       ratioPair: RatioPairField,
       slidesPair: SlidesPairField,
       maxWidthPx: MaxWidthField,
-      code: CodeField,
-      dataQueries: dataQueriesField(withCurrent, page),
     };
   }, [categories, page]);
 
