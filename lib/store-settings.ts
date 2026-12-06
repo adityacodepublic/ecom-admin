@@ -8,7 +8,7 @@ import { GOOGLE_VERIFICATION_MAX_INPUT, extractGoogleVerificationToken } from "@
 import prismadb from "@/lib/prismadb";
 
 /**
- * Store.settings (JSON, null = all defaults): { orders, contact, logo, logoOnly, favicon, clarityProjectId, clarityApiToken, clarityInsights, googleSiteVerification, googleAnalyticsId }.
+ * Store.settings (JSON, null = all defaults): { orders, contact, logo, logoOnly, favicon, clarityProjectId, clarityApiToken, clarityInsights, googleSiteVerification, googleAnalyticsId, seo }.
  *   orders   order settings (lib/orders/settings.ts)
  *   contact  how customers reach the store (lib/contact.ts)
  *   logo     the store's logo/icon url, shown in the store's header and browser tab ("" = the default icon)
@@ -20,6 +20,7 @@ import prismadb from "@/lib/prismadb";
  *   clarityInsights   the last visitor numbers fetched with that token, and when to ask Clarity again (lib/clarity-insights.ts)
  *   googleSiteVerification  the owner's Google Search Console HTML-tag token (lib/google-verification-format.ts; "" = none)
  *   googleAnalyticsId  the owner's own Google Analytics 4 measurement id, "G-..." (lib/ga-format.ts; "" = no GA4 on this store's pages)
+ *   seo      per-page SEO metadata (title, description, ogImage) for home and custom pages (lib/seo-settings.ts)
  * Each part is parsed by its own module; this file only reads and writes the parts.
  */
 export type SettingsPart =
@@ -36,7 +37,8 @@ export type SettingsPart =
   | "navbarHtml"
   | "footerHtml"
   | "revalidation"
-  | "domainChange";
+  | "domainChange"
+  | "seo";
 
 const asObject = (raw: unknown): Record<string, unknown> =>
   raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};

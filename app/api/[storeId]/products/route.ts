@@ -211,6 +211,7 @@ export async function GET(
         maxQuantity: true,
         isFeatured: true,
         isArchived: true,
+        updatedAt: true,
         ...(forFeed && { description: true }),
         images: {
           orderBy: {

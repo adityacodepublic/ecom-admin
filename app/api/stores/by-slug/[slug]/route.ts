@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { parseContact } from "@/lib/contact";
 import prismadb from "@/lib/prismadb";
 import { isValidSlug } from "@/lib/slug";
+import { parseSeoSettings } from "@/lib/seo-settings";
 import { parseClarityProjectId, parseFavicon, parseFooterHtml, parseGoogleAnalyticsId, parseGoogleSiteVerification, parseLogo, parseLogoOnly, parseNavbarHtml } from "@/lib/store-settings";
 
 // Public: the store app turns the slug in its URL into the store (id, name, logo, favicon, Clarity project id, GA4 measurement id, Search Console
@@ -42,6 +43,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
       navbarHtml: parseNavbarHtml(store.settings),
       footerHtml: parseFooterHtml(store.settings),
       contact: parseContact(store.settings),
+      seo: parseSeoSettings(store.settings),
       customPages,
       // The owner's own hostname once it is verified ("" = none, or not live yet): the storefront builds canonical URLs on it.
       customDomain: store.customDomainVerified ? (store.customDomain ?? "") : "",
