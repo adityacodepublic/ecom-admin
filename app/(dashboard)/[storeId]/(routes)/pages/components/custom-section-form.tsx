@@ -1,14 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronRight, Maximize2, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   CURRENT_CATEGORY,
-  customFieldSchema,
   sectionSettingsSchemas,
   type CustomField,
   type DataQuery,
@@ -16,6 +15,8 @@ import {
 } from "@/lib/home-layout";
 import { CustomPropsEditor } from "./custom-props-editor";
 import { DataQueriesEditor, type Option } from "./data-queries-field";
+import { FieldsSchemaModal } from "./fields-schema-modal";
+import { HtmlEditorModal, validateCustomHtml } from "./html-editor-modal";
 
 interface CustomSectionFormProps {
   page: PageKind;
@@ -39,52 +40,45 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
     settings.queries && typeof settings.queries === "object" ? (settings.queries as Record<string, DataQuery>) : {},
   );
   const [fields, setFields] = useState<CustomField[]>(initialFields);
-  const [fieldsText, setFieldsText] = useState(() => (initialFields.length ? JSON.stringify(initialFields, null, 2) : "[]"));
-  const [fieldsError, setFieldsError] = useState<string | null>(null);
   const [props, setProps] = useState<Record<string, unknown>>(
     settings.props && typeof settings.props === "object" && !Array.isArray(settings.props)
       ? (settings.props as Record<string, unknown>)
       : {},
   );
   const [advancedOpen, setAdvancedOpen] = useState(initialFields.length === 0);
+  const [htmlModalOpen, setHtmlModalOpen] = useState(false);
+  const [fieldsModalOpen, setFieldsModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const htmlErrors = useMemo(() => validateCustomHtml(html), [html]);
 
   const withCurrent =
     page === "category" || page === "product" ? [{ value: CURRENT_CATEGORY, label: "This page's category" }, ...categories] : categories;
 
-  const emit = (patch: Partial<{ title: string; height: string; html: string; queries: Record<string, DataQuery>; fields: CustomField[]; props: Record<string, unknown> }>) => {
-    const next = {
+  const emit = (
+    patch: Partial<{
+      title: string;
+      height: string;
+      html: string;
+      queries: Record<string, DataQuery>;
+      fields: CustomField[];
+      props: Record<string, unknown>;
+    }>,
+  ) => {
+    onChange({
       title: patch.title ?? title,
       height: Number(patch.height ?? height) || 400,
       html: patch.html ?? html,
       queries: patch.queries ?? queries,
       fields: patch.fields ?? fields,
       props: patch.props ?? props,
-    };
-    onChange(next);
-  };
-
-  const onFieldsJsonChange = (raw: string) => {
-    setFieldsText(raw);
-    try {
-      const parsed = JSON.parse(raw.trim() || "[]");
-      const checked = sectionSettingsSchemas.custom.shape.fields.safeParse(parsed);
-      if (!checked.success) {
-        setFieldsError(checked.error.issues[0]?.message ?? "Invalid fields schema");
-        return;
-      }
-      setFieldsError(null);
-      setFields(checked.data);
-      emit({ fields: checked.data });
-    } catch {
-      setFieldsError("Must be valid JSON array");
-    }
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (fieldsError) {
-      setError(`Fields schema: ${fieldsError}`);
+    if (htmlErrors.length > 0) {
+      setError(`HTML: ${htmlErrors[0]}`);
       return;
     }
     const candidate = {
@@ -123,7 +117,9 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
       {fields.length > 0 && (
         <div className="space-y-1.5">
           <Label>Content</Label>
-          <p className="text-xs text-muted-foreground">Available in HTML as <code>STORE_DATA.props.&lt;key&gt;</code>.</p>
+          <p className="text-xs text-muted-foreground">
+            Available in HTML as <code>STORE_DATA.props.&lt;key&gt;</code>.
+          </p>
           <CustomPropsEditor
             fields={fields}
             value={props}
@@ -178,37 +174,39 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="custom-html">HTML</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="custom-html">HTML</Label>
+                <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-xs" onClick={() => setHtmlModalOpen(true)}>
+                  <Maximize2 className="h-3.5 w-3.5" /> Maximize
+                </Button>
+              </div>
               <p className="text-xs text-muted-foreground">
                 Inline &lt;style&gt; and &lt;script&gt;. Do not use vh units (the frame fits the content).
               </p>
               <textarea
                 id="custom-html"
-                rows={12}
+                rows={8}
                 spellCheck={false}
-                className={codeClass}
+                className={`${codeClass} ${htmlErrors.length > 0 ? "border-destructive" : ""}`}
                 value={html}
                 onChange={(e) => {
                   setHtml(e.target.value);
                   emit({ html: e.target.value });
                 }}
               />
+              {htmlErrors.length > 0 && <p className="text-xs text-destructive">{htmlErrors[0]}</p>}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="custom-fields">Fields schema (JSON)</Label>
-              <p className="text-xs text-muted-foreground">
-                Optional array of editable fields ({customFieldSchema.options.map((o) => o.shape.type.value).join(", ")}).
-              </p>
-              <textarea
-                id="custom-fields"
-                rows={6}
-                spellCheck={false}
-                className={codeClass}
-                value={fieldsText}
-                onChange={(e) => onFieldsJsonChange(e.target.value)}
-              />
-              {fieldsError && <p className="text-xs text-destructive">{fieldsError}</p>}
+              <Label>Editable fields schema</Label>
+              <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2">
+                <span className="text-xs text-muted-foreground">
+                  {fields.length === 0 ? "No editable fields defined" : `${fields.length} ${fields.length === 1 ? "field" : "fields"} configured`}
+                </span>
+                <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-xs" onClick={() => setFieldsModalOpen(true)}>
+                  <SlidersHorizontal className="h-3.5 w-3.5" /> {fields.length === 0 ? "Configure fields" : "Edit fields"}
+                </Button>
+              </div>
             </div>
           </div>
         )}
@@ -217,9 +215,33 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={saving}>Save</Button>
-        <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={saving || htmlErrors.length > 0}>
+          Save
+        </Button>
+        <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
+          Cancel
+        </Button>
       </div>
+
+      <HtmlEditorModal
+        open={htmlModalOpen}
+        initialValue={html}
+        onClose={() => setHtmlModalOpen(false)}
+        onSave={(nextHtml) => {
+          setHtml(nextHtml);
+          emit({ html: nextHtml });
+        }}
+      />
+
+      <FieldsSchemaModal
+        open={fieldsModalOpen}
+        initialFields={fields}
+        onClose={() => setFieldsModalOpen(false)}
+        onSave={(nextFields) => {
+          setFields(nextFields);
+          emit({ fields: nextFields });
+        }}
+      />
     </form>
   );
 }
