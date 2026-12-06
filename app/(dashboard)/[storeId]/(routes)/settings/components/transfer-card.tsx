@@ -144,8 +144,18 @@ const ManageModal = ({ storeId, pending, onClose, onCancelled }: { storeId: stri
 
 // ---------------------------------------------------------------- the row
 
-/** Ownership actions (transfer and delete) in one settings list. */
-export const TransferCard = ({ storeId, storeName, storeSlug }: { storeId: string; storeName: string; storeSlug: string }) => {
+/** Ownership actions (optional leading rows + transfer and delete) in one settings list. */
+export const TransferCard = ({
+  storeId,
+  storeName,
+  storeSlug,
+  children,
+}: {
+  storeId: string;
+  storeName: string;
+  storeSlug: string;
+  children?: React.ReactNode;
+}) => {
   const router = useRouter();
   const [pending, setPending] = useState<Pending | undefined>(undefined); // undefined = loading
   const [failed, setFailed] = useState(false);
@@ -206,6 +216,7 @@ export const TransferCard = ({ storeId, storeName, storeSlug }: { storeId: strin
   return (
     <>
       <SettingsList>
+        {children}
         <SettingRow
           title="Transfer store"
           summary={summary}
