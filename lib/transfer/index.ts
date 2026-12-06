@@ -95,6 +95,10 @@ export async function acceptTransfer(storeId: string, token: string, newUserId: 
         where: { id: storeId },
         data: { userId: newUserId, transfer: Prisma.DbNull, agentAccess: Prisma.DbNull },
       });
+      // Keep existing teammates, but remove any teammate row belonging to the new owner themselves.
+      await tx.storeMember.deleteMany({
+        where: { storeId, OR: [{ userId: newUserId }, { email: t.email }] },
+      });
       return { ok: true };
     },
     { maxWait: 5000, timeout: 10000 },

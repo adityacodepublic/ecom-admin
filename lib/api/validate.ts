@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 
 import { toPaise } from "@/lib/money";
 
-export { callerOwnsStore } from "@/lib/api/admin-auth";
+export { callerHasStoreAccess } from "@/lib/api/admin-auth";
 
 /** Body checks shared by the product and category routes. They run BEFORE anything is written. */
 

@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 
+import { hasStoreAccess } from "@/lib/api/admin-auth";
 import { parseCustomDomain } from "@/lib/custom-domain";
 import prismadb from "@/lib/prismadb";
 import { revalidateStoreInfo } from "@/lib/store-revalidate";
@@ -58,8 +59,9 @@ async function recordChange(storeId: string) {
 }
 
 async function loadStore(storeId: string, userId: string) {
-  return prismadb.store.findFirst({
-    where: { id: storeId, userId },
+  if (!(await hasStoreAccess(storeId, userId))) return null;
+  return prismadb.store.findUnique({
+    where: { id: storeId },
     select: { id: true, slug: true, customDomain: true, customDomainVerified: true, settings: true },
   });
 }
@@ -137,7 +139,7 @@ export async function setStoreDomain(storeId: string, userId: string, rawDomain:
 
   try {
     const { count } = await prismadb.store.updateMany({
-      where: { id: storeId, userId },
+      where: { id: storeId },
       data: { customDomain: domain, customDomainVerified: verified },
     });
     if (count !== 1) {
@@ -174,7 +176,7 @@ export async function clearStoreDomain(storeId: string, userId: string): Promise
   const removed = await removeDomainFromVercel(store.customDomain);
   if (!removed.ok) return removed;
 
-  await prismadb.store.updateMany({ where: { id: storeId, userId }, data: { customDomain: null, customDomainVerified: false } });
+  await prismadb.store.updateMany({ where: { id: storeId }, data: { customDomain: null, customDomainVerified: false } });
   if (store.customDomainVerified) {
     await recordChange(storeId);
     revalidateStoreInfo(store.slug);

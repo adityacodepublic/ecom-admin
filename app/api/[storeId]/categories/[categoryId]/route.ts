@@ -1,6 +1,6 @@
 import { revalidateCategory, revalidateStoreCatalog } from "@/lib/store-revalidate";
 import { NextResponse } from "next/server";
-import { requireStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { requireStoreAccessResponse } from "@/lib/api/admin-auth";
 import prismadb from "@/lib/prismadb";
 import { inUseResponse } from "@/lib/api/validate";
 import { readBanner } from "@/lib/api/category-banner";
@@ -46,7 +46,7 @@ export async function DELETE(
 ) {
   try {
     const resolvedParams = await params;
-    const owner = await requireStoreOwnerResponse(resolvedParams.storeId);
+    const owner = await requireStoreAccessResponse(resolvedParams.storeId);
     if ("error" in owner) return owner.error;
 
     if (!resolvedParams.categoryId) {
@@ -85,7 +85,7 @@ export async function PATCH(
 ) {
   try {
     const resolvedParams = await params;
-    const owner = await requireStoreOwnerResponse(resolvedParams.storeId);
+    const owner = await requireStoreAccessResponse(resolvedParams.storeId);
     if ("error" in owner) return owner.error;
 
     const body = await req.json();

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import prismadb from "@/lib/prismadb";
-import { requireStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { requireStoreAccessResponse } from "@/lib/api/admin-auth";
 import { deleteCustomPage, isPage, readLayout, saveLayout } from "@/lib/page-layouts";
 import { revalidateStoreInfo, revalidateStorePageLayouts } from "@/lib/store-revalidate";
 
@@ -36,7 +36,7 @@ export async function GET(_req: Request, { params }: Ctx) {
 export async function PUT(req: Request, { params }: Ctx) {
   try {
     const { storeId, page } = await params;
-    const owner = await requireStoreOwnerResponse(storeId);
+    const owner = await requireStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
 
     const result = await saveLayout(storeId, owner.userId, page, await req.json());
@@ -53,7 +53,7 @@ export async function PUT(req: Request, { params }: Ctx) {
 export async function DELETE(_req: Request, { params }: Ctx) {
   try {
     const { storeId, page } = await params;
-    const owner = await requireStoreOwnerResponse(storeId);
+    const owner = await requireStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
     if (isPage(page)) return new NextResponse(`The ${page} page cannot be deleted.`, { status: 400 });
 

@@ -1,5 +1,5 @@
 import { revalidateStoreOrderSettings } from "@/lib/store-revalidate";
-import { requireStoreOwner } from "@/lib/api/admin-auth";
+import { requireStoreAccess } from "@/lib/api/admin-auth";
 import { errorResponse, json, readBody, storeCors } from "@/lib/api/http";
 import { OrderError } from "@/lib/orders/errors";
 import { getPublicOrderSettings, orderSettingsPatchSchema, updateOrderSettings } from "@/lib/orders/settings";
@@ -29,7 +29,7 @@ export async function GET(req: Request, { params }: Params) {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const body = await readBody(req, orderSettingsPatchSchema);
     const settings = await updateOrderSettings(storeId, body);
     if (!settings) throw new OrderError("STORE_NOT_FOUND", "Store not found");

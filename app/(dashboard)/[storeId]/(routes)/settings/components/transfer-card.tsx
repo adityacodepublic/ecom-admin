@@ -66,7 +66,7 @@ const StartModal = ({ storeId, onClose, onCreated }: { storeId: string; onClose:
           onChange={(e) => setEmail(e.target.value)}
         />
         <p className="text-sm text-muted-foreground">
-          Send the transfer link to the new owner. Only this store moves; you lose access to it, and its agent link is removed.
+          Send the transfer link to the new owner. Only this store moves; you lose access to it, existing teammates stay, and its agent link is removed.
         </p>
       </div>
     </SettingsModal>

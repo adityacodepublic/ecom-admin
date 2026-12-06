@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { requireStoreOwner } from "@/lib/api/admin-auth";
+import { requireStoreAccess } from "@/lib/api/admin-auth";
 import { errorResponse, json } from "@/lib/api/http";
 import { listBuyers, listDelivered, listReasonOrders } from "@/lib/orders/analytics";
 import { OrderError } from "@/lib/orders/errors";
@@ -25,7 +25,7 @@ const queries = {
 export async function GET(req: Request, { params }: { params: Promise<{ storeId: string; list: string }> }) {
   try {
     const { storeId, list } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const sp = Object.fromEntries(new URL(req.url).searchParams);
     if (list === "buyers") return json({ buyers: await listBuyers(storeId, parse(queries.buyers, sp).group) });
     if (list === "reasons") {

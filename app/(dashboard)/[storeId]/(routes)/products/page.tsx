@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { requireStoreOwnerPage } from "@/lib/api/admin-auth";
+import { requireStoreAccessPage } from "@/lib/api/admin-auth";
 import { ProductsContentLoading } from "@/components/loading/list-loadings";
 import prismadb from "@/lib/prismadb";
 import { formatter } from "@/lib/utils";
@@ -10,7 +10,7 @@ import { ProductColumn } from "./components/columns";
 
 const ProductsPage = async ({ params }: { params: Promise<{ storeId: string }> }) => {
   const resolvedParams = await params;
-  await requireStoreOwnerPage(resolvedParams.storeId);
+  await requireStoreAccessPage(resolvedParams.storeId);
   // Owner check first, then the read is started and not awaited: the client reads it with use() inside <Suspense>,
   // so the page shell (navigation, layout) shows at once and the table fills in when the rows arrive.
   const data = loadProducts(resolvedParams.storeId);

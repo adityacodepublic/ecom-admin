@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import prismadb from "@/lib/prismadb";
 import { inUseResponse } from "@/lib/api/validate";
-import { requireStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { requireStoreAccessResponse } from "@/lib/api/admin-auth";
 import { Prisma } from "@prisma/client";
 
 const corsHeaders = {
@@ -57,7 +57,7 @@ export async function DELETE(
 ) {
   try {
     const resolvedParams = await params;
-    const owner = await requireStoreOwnerResponse(resolvedParams.storeId);
+    const owner = await requireStoreAccessResponse(resolvedParams.storeId);
     if ("error" in owner) return owner.error;
 
     if (!resolvedParams.filterId) {
@@ -97,7 +97,7 @@ export async function PATCH(
 ) {
   try {
     const resolvedParams = await params;
-    const owner = await requireStoreOwnerResponse(resolvedParams.storeId);
+    const owner = await requireStoreAccessResponse(resolvedParams.storeId);
     if ("error" in owner) return owner.error;
 
     const body = await req.json();

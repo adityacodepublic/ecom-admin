@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { requireStoreOwner } from "@/lib/api/admin-auth";
+import { requireStoreAccess } from "@/lib/api/admin-auth";
 import { errorResponse, json, readBody } from "@/lib/api/http";
 import { CHROME_HTML_MAX, DEFAULT_FOOTER_HTML, DEFAULT_NAVBAR_HTML, validateChromeHtml } from "@/lib/chrome-templates";
 import { OrderError } from "@/lib/orders/errors";
@@ -29,7 +29,7 @@ const chromePatchSchema = z.object({ navbarHtml: chromeHtml, footerHtml: chromeH
 export async function GET(_req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const settings = await readSettings(storeId);
     if (settings === null) throw new OrderError("STORE_NOT_FOUND", "Store not found");
     return json({ navbarHtml: parseNavbarHtml(settings), footerHtml: parseFooterHtml(settings), defaults });
@@ -42,7 +42,7 @@ export async function GET(_req: Request, { params }: Params) {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const { storeId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const { navbarHtml, footerHtml } = await readBody(req, chromePatchSchema);
     // One locked write: both change together or not at all.
     const store = await updateStoreSettings(storeId, { navbarHtml: () => navbarHtml, footerHtml: () => footerHtml });

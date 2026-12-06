@@ -1,4 +1,4 @@
-import { requireStoreOwner } from "@/lib/api/admin-auth";
+import { requireStoreAccess } from "@/lib/api/admin-auth";
 import { errorResponse, json, readBody } from "@/lib/api/http";
 import { OrderError } from "@/lib/orders/errors";
 import { getAdminOrder } from "@/lib/orders/queries";
@@ -13,7 +13,7 @@ type Params = { params: Promise<{ storeId: string; orderId: string }> };
 export async function GET(_req: Request, { params }: Params) {
   try {
     const { storeId, orderId } = await params;
-    await requireStoreOwner(storeId);
+    await requireStoreAccess(storeId);
     const order = await getAdminOrder(storeId, parseOrderRef(orderId));
     if (!order) throw new OrderError("NOT_FOUND", "Order not found");
     return json({ order });
@@ -26,7 +26,7 @@ export async function GET(_req: Request, { params }: Params) {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const { storeId, orderId } = await params;
-    const adminUserId = await requireStoreOwner(storeId);
+    const adminUserId = await requireStoreAccess(storeId);
     const body = await readBody(req, adminOrderUpdateSchema);
     const { id, changed } = await adminUpdateOrder(storeId, parseOrderRef(orderId), adminUserId, body);
     const order = await getAdminOrder(storeId, { id });

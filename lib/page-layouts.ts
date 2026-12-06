@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 
-import { isStoreOwner } from "@/lib/api/admin-auth";
+import { hasStoreAccess } from "@/lib/api/admin-auth";
 import prismadb from "@/lib/prismadb";
 import {
   CURRENT_CATEGORY,
@@ -77,19 +77,19 @@ async function checkLayout(storeId: string, kind: PageKind, body: unknown): Prom
 
 const noPage = (route: string): Fail => ({ ok: false, status: 404, body: `No page at /${route}. Create it first with POST page-layouts { "route": "${route}" }.` });
 
-/** Validates and saves a whole layout (owner only): a built-in page by name, or an existing custom page by route. */
+/** Validates and saves a whole layout (owner or teammate): a built-in page by name, or an existing custom page by route. */
 export async function saveLayout(storeId: string, userId: string, page: string, body: unknown): Promise<SaveResult> {
-  if (!(await isStoreOwner(storeId, userId))) return { ok: false, status: 403, body: "Forbidden" };
+  if (!(await hasStoreAccess(storeId, userId))) return { ok: false, status: 403, body: "Forbidden" };
   const checked = await checkLayout(storeId, isPage(page) ? page : "custom", body);
   if (!checked.ok) return checked;
   const json = JSON.stringify(checked.layout);
 
   // One statement each, so saving two pages at the same time cannot overwrite each other.
   if (isPage(page)) {
-    await prismadb.$executeRaw`UPDATE "Store" SET "pageLayouts" = jsonb_set(COALESCE("pageLayouts", '{}'::jsonb), ARRAY[${page}]::text[], ${json}::jsonb), "updatedAt" = now() WHERE "id" = ${storeId} AND "userId" = ${userId}`;
+    await prismadb.$executeRaw`UPDATE "Store" SET "pageLayouts" = jsonb_set(COALESCE("pageLayouts", '{}'::jsonb), ARRAY[${page}]::text[], ${json}::jsonb), "updatedAt" = now() WHERE "id" = ${storeId}`;
     return { ok: true, layout: checked.layout };
   }
-  const updated = await prismadb.$executeRaw`UPDATE "Store" SET "pageLayouts" = jsonb_set("pageLayouts", ARRAY['custom', ${page}]::text[], ${json}::jsonb), "updatedAt" = now() WHERE "id" = ${storeId} AND "userId" = ${userId} AND "pageLayouts"->'custom'->${page} IS NOT NULL`;
+  const updated = await prismadb.$executeRaw`UPDATE "Store" SET "pageLayouts" = jsonb_set("pageLayouts", ARRAY['custom', ${page}]::text[], ${json}::jsonb), "updatedAt" = now() WHERE "id" = ${storeId} AND "pageLayouts"->'custom'->${page} IS NOT NULL`;
   return updated ? { ok: true, layout: checked.layout } : noPage(page);
 }
 
@@ -111,9 +111,9 @@ export async function checkNewRoute(storeId: string, body: unknown): Promise<{ o
   return { ok: true, route };
 }
 
-/** Creates an empty custom page (owner only). */
+/** Creates an empty custom page (owner or teammate). */
 export async function createCustomPage(storeId: string, userId: string, body: unknown): Promise<{ ok: true; route: string } | Fail> {
-  if (!(await isStoreOwner(storeId, userId))) return { ok: false, status: 403, body: "Forbidden" };
+  if (!(await hasStoreAccess(storeId, userId))) return { ok: false, status: 403, body: "Forbidden" };
   const checked = await checkNewRoute(storeId, body);
   if (!checked.ok) return checked;
   const { route } = checked;
@@ -123,17 +123,17 @@ export async function createCustomPage(storeId: string, userId: string, body: un
     SET "pageLayouts" = jsonb_set(COALESCE("pageLayouts", '{}'::jsonb), '{custom}',
           COALESCE("pageLayouts"->'custom', '{}'::jsonb) || jsonb_build_object(${route}::text, '[]'::jsonb)),
         "updatedAt" = now()
-    WHERE "id" = ${storeId} AND "userId" = ${userId}
+    WHERE "id" = ${storeId}
       AND ("pageLayouts"->'custom'->${route}) IS NULL
       AND (SELECT count(*) FROM jsonb_object_keys(COALESCE("pageLayouts"->'custom', '{}'::jsonb))) < ${CUSTOM_PAGES_MAX}`;
   if (!created) return { ok: false, status: 409, body: routeTakenMessage(route) };
   return { ok: true, route };
 }
 
-/** Deletes a custom page and its blocks (owner only). */
+/** Deletes a custom page and its blocks (owner or teammate). */
 export async function deleteCustomPage(storeId: string, userId: string, route: string): Promise<{ ok: true } | Fail> {
-  if (!(await isStoreOwner(storeId, userId))) return { ok: false, status: 403, body: "Forbidden" };
-  const deleted = await prismadb.$executeRaw`UPDATE "Store" SET "pageLayouts" = "pageLayouts" #- ARRAY['custom', ${route}]::text[], "updatedAt" = now() WHERE "id" = ${storeId} AND "userId" = ${userId} AND "pageLayouts"->'custom'->${route} IS NOT NULL`;
+  if (!(await hasStoreAccess(storeId, userId))) return { ok: false, status: 403, body: "Forbidden" };
+  const deleted = await prismadb.$executeRaw`UPDATE "Store" SET "pageLayouts" = "pageLayouts" #- ARRAY['custom', ${route}]::text[], "updatedAt" = now() WHERE "id" = ${storeId} AND "pageLayouts"->'custom'->${route} IS NOT NULL`;
   return deleted ? { ok: true } : { ok: false, status: 404, body: `No page at /${route}.` };
 }
 

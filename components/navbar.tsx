@@ -16,7 +16,7 @@ const Navbar = async () => {
 
   const stores = await prismadb.store.findMany({
     where: {
-      userId,
+      OR: [{ userId }, { members: { some: { userId } } }],
     },
     // Client component below: send only what the switcher shows (never the whole row, e.g. agentAccess).
     select: { id: true, name: true },

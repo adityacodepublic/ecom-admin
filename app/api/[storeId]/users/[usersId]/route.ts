@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import prismadb from "@/lib/prismadb";
-import { requireStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { requireStoreAccessResponse } from "@/lib/api/admin-auth";
 
 /**
  * Owner only. A customer of THIS store (someone with an order here). Before, GET was public and returned
@@ -15,7 +15,7 @@ type Params = { params: Promise<{ usersId: string; storeId: string }> };
 export async function GET(req: Request, { params }: Params) {
   try {
     const { storeId, usersId } = await params;
-    const owner = await requireStoreOwnerResponse(storeId);
+    const owner = await requireStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
 
     const user = await prismadb.users.findFirst({

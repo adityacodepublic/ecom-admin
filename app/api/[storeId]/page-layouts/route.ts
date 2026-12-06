@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import prismadb from "@/lib/prismadb";
-import { requireStoreOwnerResponse } from "@/lib/api/admin-auth";
+import { requireStoreAccessResponse } from "@/lib/api/admin-auth";
 import { PAGES } from "@/lib/home-layout";
 import { createCustomPage, listCustomRoutes } from "@/lib/page-layouts";
 import { revalidateStoreInfo, revalidateStorePageLayouts } from "@/lib/store-revalidate";
@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: Ctx) {
 export async function POST(req: Request, { params }: Ctx) {
   try {
     const { storeId } = await params;
-    const owner = await requireStoreOwnerResponse(storeId);
+    const owner = await requireStoreAccessResponse(storeId);
     if ("error" in owner) return owner.error;
 
     const body = await req.json().catch(() => null);

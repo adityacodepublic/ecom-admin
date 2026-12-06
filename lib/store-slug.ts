@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 
+import { hasStoreAccess } from "@/lib/api/admin-auth";
 import prismadb from "@/lib/prismadb";
 import { SLUG_TAKEN_MESSAGE, slugError } from "@/lib/slug";
 import { revalidateStoreInfo } from "@/lib/store-revalidate";
@@ -36,13 +37,13 @@ export async function changeStoreSlug(storeId: string, userId: string, rawSlug: 
   const invalid = slugError(slug);
   if (invalid) return { ok: false, status: 400, error: invalid } as const;
 
-  const current = await prismadb.store.findFirst({ where: { id: storeId, userId }, select: { slug: true, customDomain: true, customDomainVerified: true } });
+  if (!(await hasStoreAccess(storeId, userId))) return { ok: false, status: 404, error: "Store not found" } as const;
+  const current = await prismadb.store.findUnique({ where: { id: storeId }, select: { slug: true, customDomain: true, customDomainVerified: true } });
   if (!current) return { ok: false, status: 404, error: "Store not found" } as const;
   if (current.slug === slug) return { ok: true, value: { slug, oldSlug: slug } } as const;
 
   try {
-    // updateMany: the owner check is part of the same single UPDATE.
-    const { count } = await prismadb.store.updateMany({ where: { id: storeId, userId }, data: { slug } });
+    const { count } = await prismadb.store.updateMany({ where: { id: storeId }, data: { slug } });
     if (count !== 1) return { ok: false, status: 404, error: "Store not found" } as const;
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, status: 409, error: SLUG_TAKEN_MESSAGE } as const;
