@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Maximize2, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, Database, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,9 +14,10 @@ import {
   type PageKind,
 } from "@/lib/home-layout";
 import { CustomPropsEditor } from "./custom-props-editor";
-import { DataQueriesEditor, type Option } from "./data-queries-field";
+import type { Option } from "./data-queries-field";
 import { FieldsSchemaModal } from "./fields-schema-modal";
 import { HtmlEditorModal, validateCustomHtml } from "./html-editor-modal";
+import { QueriesModal } from "./queries-modal";
 
 interface CustomSectionFormProps {
   page: PageKind;
@@ -28,27 +29,55 @@ interface CustomSectionFormProps {
   onCancel: () => void;
 }
 
-const codeClass =
-  "w-full rounded-md border border-input bg-transparent px-3 py-2 font-mono text-xs shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
+function serializeState(s: {
+  title: string;
+  height: string;
+  html: string;
+  queries: Record<string, DataQuery>;
+  fields: CustomField[];
+  props: Record<string, unknown>;
+}) {
+  return JSON.stringify(s);
+}
 
 export function CustomSectionForm({ page, settings, categories, saving, onChange, onSave, onCancel }: CustomSectionFormProps) {
   const initialFields = Array.isArray(settings.fields) ? (settings.fields as CustomField[]) : [];
-  const [title, setTitle] = useState(typeof settings.title === "string" ? settings.title : "");
-  const [height, setHeight] = useState(String(settings.height ?? 400));
-  const [html, setHtml] = useState(typeof settings.html === "string" ? settings.html : "");
-  const [queries, setQueries] = useState<Record<string, DataQuery>>(
-    settings.queries && typeof settings.queries === "object" ? (settings.queries as Record<string, DataQuery>) : {},
+  const initial = useMemo(
+    () => ({
+      title: typeof settings.title === "string" ? settings.title : "",
+      height: String(settings.height ?? 400),
+      html: typeof settings.html === "string" ? settings.html : "",
+      queries:
+        settings.queries && typeof settings.queries === "object"
+          ? (settings.queries as Record<string, DataQuery>)
+          : {},
+      fields: initialFields,
+      props:
+        settings.props && typeof settings.props === "object" && !Array.isArray(settings.props)
+          ? (settings.props as Record<string, unknown>)
+          : {},
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
   );
-  const [fields, setFields] = useState<CustomField[]>(initialFields);
-  const [props, setProps] = useState<Record<string, unknown>>(
-    settings.props && typeof settings.props === "object" && !Array.isArray(settings.props)
-      ? (settings.props as Record<string, unknown>)
-      : {},
-  );
-  const [advancedOpen, setAdvancedOpen] = useState(initialFields.length === 0);
+
+  const [title, setTitle] = useState(initial.title);
+  const [height, setHeight] = useState(initial.height);
+  const [html, setHtml] = useState(initial.html);
+  const [queries, setQueries] = useState<Record<string, DataQuery>>(initial.queries);
+  const [fields, setFields] = useState<CustomField[]>(initial.fields);
+  const [props, setProps] = useState<Record<string, unknown>>(initial.props);
+  const [advancedOpen, setAdvancedOpen] = useState(initial.fields.length === 0);
   const [htmlModalOpen, setHtmlModalOpen] = useState(false);
   const [fieldsModalOpen, setFieldsModalOpen] = useState(false);
+  const [queriesModalOpen, setQueriesModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const initialSnapshot = useMemo(() => serializeState(initial), [initial]);
+  const isDirty = useMemo(
+    () => serializeState({ title, height, html, queries, fields, props }) !== initialSnapshot,
+    [title, height, html, queries, fields, props, initialSnapshot],
+  );
 
   const htmlErrors = useMemo(() => validateCustomHtml(html), [html]);
 
@@ -103,9 +132,9 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="space-y-1.5">
         <Label htmlFor="custom-title">Name</Label>
-        <p className="text-xs text-muted-foreground">Only shown here in the admin.</p>
         <Input
           id="custom-title"
+          placeholder="Admin label"
           value={title}
           onChange={(e) => {
             setTitle(e.target.value);
@@ -117,9 +146,6 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
       {fields.length > 0 && (
         <div className="space-y-1.5">
           <Label>Content</Label>
-          <p className="text-xs text-muted-foreground">
-            Available in HTML as <code>STORE_DATA.props.&lt;key&gt;</code>.
-          </p>
           <CustomPropsEditor
             fields={fields}
             value={props}
@@ -133,7 +159,7 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
 
       <div className="space-y-1.5">
         <Label htmlFor="custom-height">Initial placeholder height (px)</Label>
-        <p className="text-xs text-muted-foreground">Used only while loading; the frame then auto-resizes up to 20,000 px.</p>
+        <p className="text-xs text-muted-foreground">Auto-resizes to fit content after loading.</p>
         <Input
           id="custom-height"
           type="number"
@@ -154,59 +180,48 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
           onClick={() => setAdvancedOpen((v) => !v)}
           className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm font-medium hover:bg-muted/40"
         >
-          <span>Advanced: Code, queries &amp; schema</span>
+          <span>Advanced</span>
           {advancedOpen ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
         </button>
 
         {advancedOpen && (
-          <div className="space-y-4 border-t p-3">
-            <div className="space-y-1.5">
-              <Label>Queries</Label>
-              <DataQueriesEditor
-                value={queries}
-                onChange={(nextQueries) => {
-                  setQueries(nextQueries);
-                  emit({ queries: nextQueries });
-                }}
-                categories={withCurrent}
-                page={page}
-              />
+          <div className="space-y-3 border-t p-3">
+            <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">HTML</p>
+                <p className={`truncate text-xs ${htmlErrors.length > 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                  {htmlErrors.length > 0 ? htmlErrors[0] : `${html.length.toLocaleString()} chars`}
+                </p>
+              </div>
+              <Button type="button" variant="outline" size="sm" className="h-8 shrink-0 gap-1.5 text-xs" onClick={() => setHtmlModalOpen(true)}>
+                <Code2 className="h-3.5 w-3.5" /> Edit HTML
+              </Button>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="custom-html">HTML</Label>
-                <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-xs" onClick={() => setHtmlModalOpen(true)}>
-                  <Maximize2 className="h-3.5 w-3.5" /> Maximize
-                </Button>
+            <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">Editable fields</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {fields.length === 0 ? "None" : `${fields.length} ${fields.length === 1 ? "field" : "fields"}`}
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Inline &lt;style&gt; and &lt;script&gt;. Do not use vh units (the frame fits the content).
-              </p>
-              <textarea
-                id="custom-html"
-                rows={8}
-                spellCheck={false}
-                className={`${codeClass} ${htmlErrors.length > 0 ? "border-destructive" : ""}`}
-                value={html}
-                onChange={(e) => {
-                  setHtml(e.target.value);
-                  emit({ html: e.target.value });
-                }}
-              />
-              {htmlErrors.length > 0 && <p className="text-xs text-destructive">{htmlErrors[0]}</p>}
+              <Button type="button" variant="outline" size="sm" className="h-8 shrink-0 gap-1.5 text-xs" onClick={() => setFieldsModalOpen(true)}>
+                <SlidersHorizontal className="h-3.5 w-3.5" /> {fields.length === 0 ? "Add fields" : "Edit fields"}
+              </Button>
             </div>
 
-            <div className="space-y-1.5">
-              <Label>Editable fields schema</Label>
-              <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2">
-                <span className="text-xs text-muted-foreground">
-                  {fields.length === 0 ? "No editable fields defined" : `${fields.length} ${fields.length === 1 ? "field" : "fields"} configured`}
-                </span>
-                <Button type="button" variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-xs" onClick={() => setFieldsModalOpen(true)}>
-                  <SlidersHorizontal className="h-3.5 w-3.5" /> {fields.length === 0 ? "Configure fields" : "Edit fields"}
-                </Button>
+            <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">Queries</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {Object.keys(queries).length === 0
+                    ? "None"
+                    : `${Object.keys(queries).length} ${Object.keys(queries).length === 1 ? "query" : "queries"}`}
+                </p>
               </div>
+              <Button type="button" variant="outline" size="sm" className="h-8 shrink-0 gap-1.5 text-xs" onClick={() => setQueriesModalOpen(true)}>
+                <Database className="h-3.5 w-3.5" /> {Object.keys(queries).length === 0 ? "Add queries" : "Edit queries"}
+              </Button>
             </div>
           </div>
         )}
@@ -215,12 +230,20 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={saving || htmlErrors.length > 0}>
-          Save
-        </Button>
-        <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
-          Cancel
-        </Button>
+        {isDirty ? (
+          <>
+            <Button type="submit" disabled={saving || htmlErrors.length > 0}>
+              Save
+            </Button>
+            <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
+              Cancel
+            </Button>
+          </>
+        ) : (
+          <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
+            Close
+          </Button>
+        )}
       </div>
 
       <HtmlEditorModal
@@ -240,6 +263,18 @@ export function CustomSectionForm({ page, settings, categories, saving, onChange
         onSave={(nextFields) => {
           setFields(nextFields);
           emit({ fields: nextFields });
+        }}
+      />
+
+      <QueriesModal
+        open={queriesModalOpen}
+        initialQueries={queries}
+        categories={withCurrent}
+        page={page}
+        onClose={() => setQueriesModalOpen(false)}
+        onSave={(nextQueries) => {
+          setQueries(nextQueries);
+          emit({ queries: nextQueries });
         }}
       />
     </form>
