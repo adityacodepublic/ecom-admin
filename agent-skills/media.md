@@ -13,8 +13,9 @@ The image library stores uploaded and linked images for the store. Products, cat
 | Method and path | Body or query | Returns |
 | --- | --- | --- |
 | `POST {{BASE}}/upload-url` | None | `{ uploadUrl, fields: { api_key, timestamp, folder, allowed_formats, public_id, signature }, expiresInMinutes: 60, next }`. Runs at once in both modes. |
-| `POST {{BASE}}/media` | Upload registration or URL registration below | `{ id, url, publicId, source, name, createdAt, usedIn: [] }`. Duplicate URLs return the existing row (always with `usedIn: []`). |
-| `GET {{BASE}}/media` | `?q=&sort=newest\|oldest\|name&filter=unused&page=0` | `{ items: [{ id, url, publicId, source, name, createdAt, usedIn: [{ type, id, label }] }], hasMore }`. **0-based `page`**, fixed 40 items per page. |
+| `POST {{BASE}}/media` | Upload registration or URL registration below | `{ id, url, publicId, source, name, alt, createdAt, usedIn: [] }`. Duplicate URLs return the existing row (always with `usedIn: []`). |
+| `GET {{BASE}}/media` | `?q=&sort=newest\|oldest\|name&filter=unused&page=0` | `{ items: [{ id, url, publicId, source, name, alt, createdAt, usedIn: [{ type, id, label }] }], hasMore }`. **0-based `page`**, fixed 40 items per page. |
+| `PATCH {{BASE}}/media/{id}` | `{ "alt": "Descriptive alt text" }` (or `null` / `""` to clear) | `{ id, url, publicId, source, name, alt, createdAt }`. Updates the image's alt text (trimmed, max 200 chars). |
 | `DELETE {{BASE}}/media/{id}` | None | `{ ok: true }`, or `409` if still used. Permanently deletes the Cloudinary file for uploads. |
 
 Do not call `POST {{BASE}}/media/sign` (`403`) or `POST {{BASE}}/media/upload` (`404`).

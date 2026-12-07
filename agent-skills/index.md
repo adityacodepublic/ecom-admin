@@ -9,8 +9,8 @@ Paths mirror the admin API without `/api/{storeId}`, such as `GET {{BASE}}/produ
 The store's public website is `{{STORE_URL}}`. Open it to inspect what customers see after your changes.
 
 - Home: `{{STORE_URL}}`
-- Category: `{{STORE_URL}}/category/{categoryId}`
-- Product: `{{STORE_URL}}/product/{productId}`
+- Category: `{{STORE_URL}}/category/{slug}`
+- Product: `{{STORE_URL}}/product/{slug}`
 - Search: `{{STORE_URL}}/search/{text}`
 - Cart and checkout: `{{STORE_URL}}/cart`, `{{STORE_URL}}/checkout`
 - Customer orders: `{{STORE_URL}}/orders`, `{{STORE_URL}}/orders/{orderId}`
@@ -29,10 +29,11 @@ Read only the skill files your task needs.
 | Custom components: HTML, Tailwind CSS, JavaScript, `STORE_DATA` queries, sandbox rules, previews | `{{BASE}}/skill/custom-block` |
 | Site-wide navbar and footer HTML | `{{BASE}}/skill/chrome` |
 | Store name, logo, wordmark mode (`logoOnly`), and browser-tab favicon | `{{BASE}}/skill/branding` |
+| Per-page SEO (`title`, `description`, `ogImage`) for Home and custom pages | `{{BASE}}/skill/seo` |
 | Store phone, WhatsApp, email, and business street address | `{{BASE}}/skill/contact` |
 | Read orders, move statuses, handle returns, add notes, restore stock | `{{BASE}}/skill/orders` |
 | Order status list, cancellation rules, return rules, checkout payment step, quote ("Price on request") labels, product page buttons | `{{BASE}}/skill/order-settings` |
-| Upload images (max 6 MB), list the image library, delete unused images | `{{BASE}}/skill/media` |
+| Upload images (max 6 MB), list the image library, edit image `alt` text, delete unused images | `{{BASE}}/skill/media` |
 | Look up customer profiles and list a customer's orders | `{{BASE}}/skill/users` |
 
 ## Modes (`full` and `permission`)
@@ -100,6 +101,7 @@ The pending queue holds up to 2 MB across all waiting requests. If a write retur
 | Page block arrays (`home`, `category`, `product`, `custom`) | `Store.pageLayouts` | `/page-layouts` | `pages`, `custom-block` |
 | Navbar and footer HTML (`navbarHtml`, `footerHtml`) | `Store.settings` | `/chrome` | `chrome` |
 | Store `name`, `logo`, `logoOnly`, `favicon` | `Store.name`, `Store.settings` | `/branding` | `branding` |
+| Per-page SEO (`home`, `pages.<route>`) | `Store.settings.seo` | `/seo` | `seo` |
 | Store `phone`, `whatsapp`, `email`, `address` | `Store.settings.contact` | `/contact` | `contact` |
 | Order statuses, cancellation, returns, checkout, quote labels, product page buttons | `Store.settings.orders` | `/order-settings` | `order-settings` |
 | Orders and returns | `Order` table | `/orders` | `orders` |
