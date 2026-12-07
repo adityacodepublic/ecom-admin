@@ -2,7 +2,7 @@
 
 Each store page is an ordered array of blocks. The store has three built-in pages (`home`, `category`, `product`) and up to 30 custom pages at `{{STORE_URL}}/<route>`. Router: `{{BASE}}/skill/index`.
 
-For `custom` components (HTML, Tailwind CSS, JavaScript, and `STORE_DATA` queries), read `{{BASE}}/skill/custom-block`. For the global navbar and footer, read `{{BASE}}/skill/chrome`.
+For `custom` components (HTML, Tailwind CSS, JavaScript, and `STORE_DATA` queries), read `{{BASE}}/skill/custom-block`. For the global navbar and footer, read `{{BASE}}/skill/chrome`. For per-page SEO (`title`, `description`, `ogImage`), read `{{BASE}}/skill/seo`.
 
 ## Before you write
 
@@ -60,7 +60,7 @@ Array order is top-to-bottom page order. `id` is optional on `PUT` (the server g
 
 | Setting | Type | Required | Default | Rules and meaning |
 | --- | --- | --- | --- | --- |
-| `images` (`carousel` only) | array | Yes | None | 1 to 20 `{ url, href, width?, height? }` objects. `url` starts with `http://` or `https://` (no spaces, max 2000 chars). `url` can be an image or a video (YouTube, Vimeo, or `https://` `.mp4`/`.webm`); video slides show a play thumbnail, load the player on click, pause autoplay while playing, and ignore `href`. `href` is a store path, full URL, or `""`. Optional positive integers `width` and `height` (up to 20,000) prevent layout shift for images when using natural shape. |
+| `images` (`carousel` only) | array | Yes | None | 1 to 20 `{ url, href, alt?, width?, height? }` objects. `url` starts with `http://` or `https://` (no spaces, max 2000 chars). `url` can be an image or a video (YouTube, Vimeo, or `https://` `.mp4`/`.webm`); video slides show a play thumbnail, load the player on click, pause autoplay while playing, and ignore `href`. `href` is a store path, full URL, or `""`. Optional `alt` (trimmed, max 200 chars) sets the image's `alt` attribute. Optional positive integers `width` and `height` (up to 20,000) prevent layout shift for images when using natural shape. |
 | `title` (`carousel` only) | string | No | None | Optional heading above the Billboard. |
 | `slides` | object or integer | No | `{ "desktop": 1, "mobile": 1 }` | Slides visible side by side on each device. Send `{ desktop?, mobile? }` with integers from `1` to `6`. `desktop` applies at `>= 768px` and `mobile` below `768px`. A device that you leave out shows `1`. A plain integer such as `2` sets both devices and is stored as `{ "desktop": 2, "mobile": 2 }`. The count does not depend on how many items `images` holds. Keep `mobile` at `1` for videos and wide banners, because 2 slides on a phone are under 200 px wide each. |
 | `maxWidth` | integer | No | None | The widest visible row of the Billboard in px, from `320` to `2000`. The row is centred in the page column, together with the `title`. For example, `880` shows one video 880 px wide on desktop. With `slides` above `1`, the slides share that width. The setting has no effect where the column is already narrower, and the store ignores it when `fullWidth` is `true`. Leave it out to use the full column. The API rejects `null`. |
