@@ -127,16 +127,16 @@ const ManageTeamModal = ({
   onRemove: (member: MemberSummary) => void;
   onClose: () => void;
 }) => (
-  <Modal title="Manage teammates" description="" isOpen onClose={onClose} className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-    <div className="space-y-4">
+  <Modal title="Manage teammates" description="" isOpen onClose={onClose} className="max-h-[85dvh] overflow-y-auto overflow-x-hidden sm:max-w-lg">
+    <div className="min-w-0 space-y-4">
       {members.length === 0 ? (
         <p className="py-4 text-center text-sm text-muted-foreground">No teammates or pending invites yet.</p>
       ) : (
         <div className="divide-y rounded-lg border">
           {members.map((m) => (
-            <div key={m.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-              <div className="min-w-0">
-                <p className="truncate font-medium">{m.email}</p>
+            <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-3 text-sm sm:flex-nowrap sm:gap-4 sm:px-4">
+              <div className="min-w-0 flex-1">
+                <p className="break-all font-medium sm:truncate">{m.email}</p>
                 <p className="text-xs text-muted-foreground">
                   {m.status === "active"
                     ? `Teammate · joined ${formatDate(m.acceptedAt ?? m.invitedAt)}`

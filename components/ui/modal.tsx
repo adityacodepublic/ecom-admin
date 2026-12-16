@@ -36,7 +36,7 @@ export const Modal: React.FC<ModalProps> = ({
             {description}
           </DialogDescription>
         </DialogHeader>
-        <div>
+        <div className="min-w-0">
           {children}
         </div>
       </DialogContent>

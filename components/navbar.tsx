@@ -24,10 +24,10 @@ const Navbar = async () => {
 
   return (
     <div className="border-b">
-      <div className="flex h-16 items-center px-4">
+      <div className="flex h-14 items-center gap-2 px-3 sm:h-16 sm:px-4">
         <StoreSwitcher items={stores} />
-        <MainNav className="mx-6" />
-        <div className="ml-auto flex items-center space-x-4">
+        <MainNav className="hidden lg:mx-6 lg:flex" />
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
           <div className="lg:hidden">
             <MobileNav />
           </div>
