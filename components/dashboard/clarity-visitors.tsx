@@ -156,6 +156,17 @@ function VisitorCards({ d }: { d: VisitorData }) {
     ),
   ];
   const panels = [
+    ...(d.pages
+      ? [
+          dashCard(
+            "v-top-pages",
+            "Top pages",
+            <InsightCard title="Top pages" note="Most viewed pages on your store (by page views).">
+              <Shares rows={d.pages} empty="No page views yet." />
+            </InsightCard>,
+          ),
+        ]
+      : []),
     dashCard(
       "v-sources",
       "Traffic sources",

@@ -26,6 +26,7 @@ export type VisitorData = {
   botSessions: number;
   pagesPerSession: number;
   sources: Breakdown;
+  pages?: Breakdown; // top page paths by views (GA4)
   devices: DeviceRow[]; // one row per device + browser + operating system, busiest first
   countries: Breakdown; // up to MANY, busiest first
 };
