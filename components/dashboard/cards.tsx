@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-import { Minimizable } from "./minimize";
+import { Minimizable, VisibleWhenAny } from "./minimize";
 
 /**
  * The building blocks of the dashboard cards, so every card has the same header, spacing and empty state. No hooks:
@@ -97,11 +97,13 @@ export const dashCard = (id: string, title: string, node: React.ReactNode): Dash
  * "Minimized cards" list.
  */
 export const MinimizableGrid = ({ cards, className }: { cards: DashboardCard[]; className: string }) => (
-  <div className={cn("grid grid-cols-1 gap-4", className)}>
-    {cards.map((c) => (
-      <Minimizable key={c.id} id={c.id} title={c.title}>
-        {c.node}
-      </Minimizable>
-    ))}
-  </div>
+  <VisibleWhenAny ids={cards.map((c) => c.id)}>
+    <div className={cn("grid grid-cols-1 gap-4", className)}>
+      {cards.map((c) => (
+        <Minimizable key={c.id} id={c.id} title={c.title}>
+          {c.node}
+        </Minimizable>
+      ))}
+    </div>
+  </VisibleWhenAny>
 );
