@@ -95,15 +95,65 @@ async function runReport(cfg: Ga4Config, token: string, body: Record<string, unk
   return Array.isArray(data?.rows) ? data.rows : [];
 }
 
-function storeFilter(slug: string, customDomain: string | null) {
-  const expressions: Record<string, unknown>[] = [
-    { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: `/${slug}/` } } },
-    { filter: { fieldName: "pagePath", stringFilter: { matchType: "EXACT", value: `/${slug}` } } },
-  ];
-  if (customDomain) {
-    expressions.unshift({ filter: { fieldName: "hostName", stringFilter: { matchType: "EXACT", value: customDomain } } });
+function platformStoreHost(): string | null {
+  const raw = process.env.NEXT_PUBLIC_STORE_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw.includes("://") ? raw : `https://${raw}`).hostname.toLowerCase();
+  } catch {
+    return null;
   }
-  return { orGroup: { expressions } };
+}
+
+/**
+ * Strictly isolates one store's traffic in the shared GA4 property:
+ * - Path-based traffic (`/<slug>` or `/<slug>/...`) is restricted to the platform storefront host so a custom page
+ *   on another store's custom domain with the same name can never leak into this store.
+ * - Custom-domain traffic matches `hostName == customDomain` (case-insensitive).
+ */
+function storeFilter(slug: string, customDomain: string | null) {
+  const pathMatch = {
+    orGroup: {
+      expressions: [
+        { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: `/${slug}/` } } },
+        { filter: { fieldName: "pagePath", stringFilter: { matchType: "EXACT", value: `/${slug}` } } },
+      ],
+    },
+  };
+  const host = platformStoreHost();
+  const platformBranch = host
+    ? {
+        andGroup: {
+          expressions: [
+            { filter: { fieldName: "hostName", stringFilter: { matchType: "EXACT", value: host, caseSensitive: false } } },
+            pathMatch,
+          ],
+        },
+      }
+    : pathMatch;
+
+  if (!customDomain) return platformBranch;
+  return {
+    orGroup: {
+      expressions: [
+        { filter: { fieldName: "hostName", stringFilter: { matchType: "EXACT", value: customDomain, caseSensitive: false } } },
+        platformBranch,
+      ],
+    },
+  };
+}
+
+/** Normalizes a GA4 pagePath for display (strips `/<slug>` prefix and trailing slash; ignores `/preview/...`). */
+function normalizeStorePath(raw: string | undefined, slug: string): string | null {
+  if (!raw) return null;
+  let p = raw.split("?")[0].trim();
+  if (!p.startsWith("/")) p = `/${p}`;
+  const prefix = `/${slug}`;
+  if (p === prefix) p = "/";
+  else if (p.startsWith(`${prefix}/`)) p = p.slice(prefix.length);
+  if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+  if (p.startsWith("/preview/") || p === "/preview") return null;
+  return p || "/";
 }
 
 const num = (row: GaRow, idx: number) => {
@@ -122,7 +172,7 @@ async function fetchGa4VisitorData(cfg: Ga4Config, slug: string, customDomain: s
   const dateRanges = [{ startDate: `${DAYS}daysAgo`, endDate: "today" }];
   const dimensionFilter = storeFilter(slug, customDomain);
 
-  const [sourceRows, deviceRows, countryRows] = await Promise.all([
+  const [sourceRows, deviceRows, countryRows, pageRows] = await Promise.all([
     runReport(cfg, token, {
       dateRanges,
       dimensionFilter,
@@ -147,6 +197,14 @@ async function fetchGa4VisitorData(cfg: Ga4Config, slug: string, customDomain: s
       orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
       limit: MANY,
     }),
+    runReport(cfg, token, {
+      dateRanges,
+      dimensionFilter,
+      dimensions: [{ name: "pagePath" }],
+      metrics: [{ name: "screenPageViews" }],
+      orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }],
+      limit: MANY,
+    }),
   ]);
 
   const parsedSources = sourceRows
@@ -167,7 +225,19 @@ async function fetchGa4VisitorData(cfg: Ga4Config, slug: string, customDomain: s
     .filter((r) => r.sessions > 0)
     .slice(0, MANY);
 
-  return { days: DAYS, sessions, botSessions: 0, pagesPerSession, sources, devices, countries };
+  // Merge equivalent paths (e.g. `/pcorp/about` and `/about` both become `/about`).
+  const pageTotals = new Map<string, number>();
+  for (const r of pageRows) {
+    const p = normalizeStorePath(r.dimensionValues?.[0]?.value, slug);
+    const views = num(r, 0);
+    if (!p || views <= 0) continue;
+    pageTotals.set(p, (pageTotals.get(p) ?? 0) + views);
+  }
+  const pages: Breakdown = Array.from(pageTotals, ([name, views]) => ({ name, sessions: views }))
+    .sort((a, b) => b.sessions - a.sessions)
+    .slice(0, 10);
+
+  return { days: DAYS, sessions, botSessions: 0, pagesPerSession, sources, pages, devices, countries };
 }
 
 // ---- cache (same Store.settings row-lock pattern as clarity-insights.ts)
@@ -179,11 +249,14 @@ function parseSaved(raw: unknown): Saved | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.nextTryAt !== "string") return null;
+  const data = r.data && typeof r.data === "object" ? (r.data as VisitorData) : null;
+  // Drop older cached snapshots that predate `pages` so the next visit fetches the full shape.
+  if (data && !Array.isArray(data.pages)) return null;
   return {
     fetchedAt: typeof r.fetchedAt === "string" ? r.fetchedAt : null,
     nextTryAt: r.nextTryAt,
     error: typeof r.error === "string" ? r.error : null,
-    data: r.data && typeof r.data === "object" ? (r.data as VisitorData) : null,
+    data,
   };
 }
 
