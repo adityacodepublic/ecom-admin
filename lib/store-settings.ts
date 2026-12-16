@@ -32,6 +32,7 @@ export type SettingsPart =
   | "clarityProjectId"
   | "clarityApiToken"
   | "clarityInsights"
+  | "ga4Insights"
   | "googleSiteVerification"
   | "googleAnalyticsId"
   | "navbarHtml"

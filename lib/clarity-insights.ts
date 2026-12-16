@@ -1,4 +1,5 @@
 import { parseClarityApiToken, parseClarityProjectId, readSettings, settingsPart, updateSettingsPart } from "@/lib/store-settings";
+import { fetchCachedGa4Insights, GA4_REFRESH_HOURS, isGa4Configured } from "@/lib/ga4-insights";
 
 /**
  * Visitor numbers for the dashboard, from the owner's own Clarity project (Data Export API).
@@ -31,10 +32,20 @@ export type VisitorData = {
 export type DeviceRow = { device: string; browser: string; os: string; sessions: number };
 type Saved = { fetchedAt: string | null; nextTryAt: string; error: string | null; data: VisitorData | null };
 
+export type VisitorSource = "ga4" | "clarity";
 export type VisitorInsights =
-  | { state: "not-connected" } // no Clarity project id
+  | { state: "not-connected" } // neither GA4 nor Clarity configured
   | { state: "no-token"; projectId: string }
-  | { state: "ready"; projectId: string; data: VisitorData | null; fetchedAt: string | null; error: string | null };
+  | {
+      state: "ready";
+      source: VisitorSource;
+      availableSources: VisitorSource[];
+      refreshHours: number;
+      projectId?: string;
+      data: VisitorData | null;
+      fetchedAt: string | null;
+      error: string | null;
+    };
 
 const isoIn = (ms: number) => new Date(Date.now() + ms).toISOString();
 
@@ -153,15 +164,48 @@ async function fetchVisitorData(token: string): Promise<VisitorData> {
  * What the dashboard shows. When 8 hours have passed since the last refresh, one request asks Clarity and
  * saves the answer; every other request (and every request before the 8 hours are up) gets the saved copy.
  */
-export async function getVisitorInsights(storeId: string): Promise<VisitorInsights> {
+export async function getVisitorInsights(storeId: string, preferred?: VisitorSource): Promise<VisitorInsights> {
   const raw = await readSettings(storeId);
   const projectId = parseClarityProjectId(raw);
-  if (!projectId) return { state: "not-connected" };
   const token = parseClarityApiToken(raw);
+  const hasGa4 = isGa4Configured();
+  const hasClarityReady = !!(projectId && token);
+
+  const availableSources: VisitorSource[] = [
+    ...(hasGa4 ? (["ga4"] as const) : []),
+    ...(hasClarityReady ? (["clarity"] as const) : []),
+  ];
+
+  // Prefer GA4 by default when configured; honour explicit ?visitors=clarity if Clarity is ready.
+  const useGa4 = hasGa4 && !(preferred === "clarity" && hasClarityReady);
+  if (useGa4) {
+    const res = await fetchCachedGa4Insights(storeId);
+    return {
+      state: "ready",
+      source: "ga4",
+      availableSources,
+      refreshHours: GA4_REFRESH_HOURS,
+      ...(projectId ? { projectId } : {}),
+      data: res.data,
+      fetchedAt: res.fetchedAt,
+      error: res.error,
+    };
+  }
+
+  if (!projectId) return { state: "not-connected" };
   if (!token) return { state: "no-token", projectId };
 
   const saved = parseSaved(settingsPart(raw, "clarityInsights"));
-  const view = (s: Saved | null): VisitorInsights => ({ state: "ready", projectId, data: s?.data ?? null, fetchedAt: s?.fetchedAt ?? null, error: s?.error ?? null });
+  const view = (s: Saved | null): VisitorInsights => ({
+    state: "ready",
+    source: "clarity",
+    availableSources,
+    refreshHours: REFRESH_EVERY_HOURS,
+    projectId,
+    data: s?.data ?? null,
+    fetchedAt: s?.fetchedAt ?? null,
+    error: s?.error ?? null,
+  });
   if (saved && Date.parse(saved.nextTryAt) > Date.now()) return view(saved);
 
   // Due. Claim the refresh under the row lock so two dashboards opened together make the calls only once.

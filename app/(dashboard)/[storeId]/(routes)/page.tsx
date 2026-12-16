@@ -24,7 +24,7 @@ interface DashboardPageProps {
   params: Promise<{
     storeId: string;
   }>;
-  searchParams: Promise<{ days?: string | string[] }>;
+  searchParams: Promise<{ days?: string | string[]; visitors?: string | string[] }>;
 }
 
 // The three total cards at the top, with fixed ids for the "minimized" cookie.
@@ -51,7 +51,10 @@ const TotalCards = async ({ data }: { data: Promise<[number, number, number]> })
 const DashboardPage: React.FC<DashboardPageProps> = async ({ params, searchParams }) => {
   const { storeId } = await params;
   await requireStoreAccessPage(storeId);
-  const days = parseRange((await searchParams).days); // the Insights range (?days=)
+  const sp = await searchParams;
+  const days = parseRange(sp.days); // the Insights range (?days=)
+  const rawVisitors = Array.isArray(sp.visitors) ? sp.visitors[0] : sp.visitors;
+  const preferredVisitors = rawVisitors === "clarity" || rawVisitors === "ga4" ? rawVisitors : undefined;
   const minimized = parseMinimized((await cookies()).get(minimizedCookie(storeId))?.value);
 
   const orderStats = getOrderStats(storeId);
@@ -59,8 +62,8 @@ const DashboardPage: React.FC<DashboardPageProps> = async ({ params, searchParam
   const totals = Promise.all([orderStats, getStockCount(storeId)]).then(([s, stock]): [number, number, number] => [s.revenuePaise, s.paidOrders, stock]);
   const months = orderStats.then((s) => s.revenueByMonth);
   const analytics = getStoreAnalytics(storeId, days);
-  // Waits on Clarity only when its saved numbers are due a refresh.
-  const visitors = getVisitorInsights(storeId);
+  // Uses platform GA4 by default (or Clarity when selected/fallback), cached in Store.settings.
+  const visitors = getVisitorInsights(storeId, preferredVisitors);
 
   return (
     <div className="flex-col">
