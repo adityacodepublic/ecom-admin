@@ -52,21 +52,27 @@ function groupBy(rows: DeviceRow[], pick: (r: DeviceRow) => string, limit = 5): 
     .slice(0, limit);
 }
 
-const deviceName = (d: string) => (d === "PC" ? "Computer" : d);
+const deviceName = (d: string) => {
+  const low = d.toLowerCase();
+  if (low === "pc" || low === "desktop") return "Computer";
+  if (low === "mobile") return "Mobile";
+  if (low === "tablet") return "Tablet";
+  return d;
+};
 
 /**
- * Visitor numbers from the owner's own Clarity project (last 3 days). Served from the saved copy; Clarity is asked
- * again only when it is more than 8 hours old (lib/clarity-insights.ts). Heatmaps, recordings and funnels stay in Clarity.
+ * Visitor numbers from Google Analytics 4 (default when configured) or the owner's Clarity project.
+ * Served from the saved copy in Store.settings; refreshed lazily when the cache window expires.
  */
 export async function ClarityVisitors({ storeId, data }: { storeId: string; data: Promise<VisitorInsights> }) {
   const v = await data;
   if (v.state === "not-connected") return null;
 
-  const open = (
+  const open = v.projectId ? (
     <a href={`https://clarity.microsoft.com/projects/view/${v.projectId}/dashboard`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:underline">
       Open in Clarity <ExternalLink className="h-3 w-3" />
     </a>
-  );
+  ) : null;
 
   if (v.state === "no-token") {
     return (
@@ -81,7 +87,7 @@ export async function ClarityVisitors({ storeId, data }: { storeId: string; data
               </Link>{" "}
               to see visitor numbers here. Heatmaps, recordings and funnels are in Clarity.
             </p>
-            <p className="text-xs">{open}</p>
+            {open && <p className="text-xs">{open}</p>}
           </CardContent>
         </Card>
       </>
@@ -89,11 +95,22 @@ export async function ClarityVisitors({ storeId, data }: { storeId: string; data
   }
 
   const d = v.data;
+  const sourceLabel = v.source === "ga4" ? "Google Analytics" : "Clarity";
+  const otherSource = v.availableSources.find((s) => s !== v.source);
   return (
     <>
       <h3 className="pt-2 text-lg font-semibold">Visitors</h3>
-      <p className="-mt-3 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-        <span>{d ? `Last ${d.days} days, from Clarity. Updated ${ago(v.fetchedAt)}, refreshed at most every ${REFRESH_EVERY_HOURS} hours.` : "From Clarity."}</span>
+      <p className="-mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span>
+          {d
+            ? `Last ${d.days} days, from ${sourceLabel}. Updated ${ago(v.fetchedAt)}, refreshed at most every ${v.refreshHours} hours.`
+            : `From ${sourceLabel}.`}
+        </span>
+        {otherSource && (
+          <Link href={`/${storeId}?visitors=${otherSource}`} className="underline underline-offset-2 hover:text-foreground">
+            Switch to {otherSource === "ga4" ? "Google Analytics" : "Clarity"}
+          </Link>
+        )}
         {open}
       </p>
       {v.error && (
@@ -102,7 +119,7 @@ export async function ClarityVisitors({ storeId, data }: { storeId: string; data
           {v.error}
         </p>
       )}
-      {!d && !v.error && <p className="text-xs text-muted-foreground">Fetching your visitor numbers from Clarity. Reload this page in a minute.</p>}
+      {!d && !v.error && <p className="text-xs text-muted-foreground">Fetching your visitor numbers from {sourceLabel}. Reload this page in a minute.</p>}
       {d && <VisitorCards d={d} />}
     </>
   );
