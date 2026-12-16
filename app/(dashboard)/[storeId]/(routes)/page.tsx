@@ -16,9 +16,9 @@ import { getStoreAnalytics, parseRange } from "@/lib/orders/analytics";
 import { dashCard, MinimizableGrid, StatCard } from "@/components/dashboard/cards";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { ClarityVisitors } from "@/components/dashboard/clarity-visitors";
-import { Minimizable, MinimizedList, MinimizeProvider } from "@/components/dashboard/minimize";
+import { Minimizable, MinimizedList, MinimizeProvider, VisibleWhenAny } from "@/components/dashboard/minimize";
 import { OrderStatsCards } from "@/components/dashboard/order-stats-cards";
-import { InsightsHeader, StoreAnalyticsCards } from "@/components/dashboard/store-analytics";
+import { INSIGHT_CARD_IDS, InsightsHeader, StoreAnalyticsCards } from "@/components/dashboard/store-analytics";
 
 interface DashboardPageProps {
   params: Promise<{
@@ -83,13 +83,14 @@ const DashboardPage: React.FC<DashboardPageProps> = async ({ params, searchParam
               </Suspense>
             </SectionError>
           </Minimizable>
-          <h3 className="pt-2 text-lg font-semibold">Orders</h3>
           <SectionError title="the order numbers">
             <Suspense fallback={<OrderNumbersLoading />}>
               <OrderStatsCards storeId={storeId} data={orderStats} />
             </Suspense>
           </SectionError>
-          <InsightsHeader days={days} />
+          <VisibleWhenAny ids={INSIGHT_CARD_IDS}>
+            <InsightsHeader days={days} />
+          </VisibleWhenAny>
           <SectionError title="the insights">
             <Suspense fallback={<InsightsLoading />}>
               <StoreAnalyticsCards storeId={storeId} data={analytics} />

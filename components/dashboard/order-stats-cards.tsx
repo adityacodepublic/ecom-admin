@@ -9,6 +9,7 @@ import { orderNumbersGrid, PAIR_GRID } from "@/lib/dashboard-grids";
 import { cn } from "@/lib/utils";
 
 import { dashCard, InsightCard, MinimizableGrid, plural, StatCard } from "./cards";
+import { VisibleWhenAny } from "./minimize";
 
 // Bars use the theme's blue, and soft (pastel) tints where a colour has to mean something (done, cancelled, waiting).
 const BAR: Record<string, string> = {
@@ -112,6 +113,9 @@ export const OrderStatsCards = async ({ storeId, data }: { storeId: string; data
 
   return (
     <>
+      <VisibleWhenAny ids={[...numbers, ...bars].map((c) => c.id)}>
+        <h3 className="pt-2 text-lg font-semibold">Orders</h3>
+      </VisibleWhenAny>
       <MinimizableGrid cards={numbers} className={orderNumbersGrid(numbers.length)} />
       <MinimizableGrid cards={bars} className={PAIR_GRID} />
     </>

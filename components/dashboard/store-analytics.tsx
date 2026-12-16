@@ -46,6 +46,26 @@ export const InsightsHeader = ({ days }: { days: number }) => (
   </div>
 );
 
+export const INSIGHT_CARD_IDS = [
+  "avg-order",
+  "cancel-rate",
+  "return-rate",
+  "delivery-time",
+  "waiting",
+  "top-units",
+  "top-revenue",
+  "category-revenue",
+  "cancel-reasons",
+  "return-reasons",
+  "stock",
+  "buyers",
+  "by-hour",
+  "by-weekday",
+  "by-state",
+  "by-city",
+  "by-pincode",
+] as const;
+
 /** Store insights for the dashboard (below the order cards). Numbers come from lib/orders/analytics.ts; `data` is started by the page and not awaited there. */
 export const StoreAnalyticsCards = async ({ storeId, data }: { storeId: string; data: Promise<StoreAnalytics> }) => {
   const a = await data;
