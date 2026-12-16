@@ -40,10 +40,18 @@ export default function StoreSwitcher({ className, items = [] }: StoreSwitcherPr
 
   const currentStore = formattedItems.find((item) => item.value === params.storeId);
 
+  // Remember the active store on this device only (cookie, not DB) so visiting `/` reopens it.
+  React.useEffect(() => {
+    const id = typeof params.storeId === "string" ? params.storeId : "";
+    if (!id) return;
+    document.cookie = `last_admin_store=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
+  }, [params.storeId]);
+
   const [open, setOpen] = React.useState(false)
 
   const onStoreSelect = (store: { value: string, label: string }) => {
     setOpen(false);
+    document.cookie = `last_admin_store=${encodeURIComponent(store.value)}; path=/; max-age=31536000; samesite=lax`;
     router.push(`/${store.value}`);
   };
 
@@ -56,14 +64,14 @@ export default function StoreSwitcher({ className, items = [] }: StoreSwitcherPr
           role="combobox"
           aria-expanded={open}
           aria-label="Select a store"
-          className={cn("w-[200px] justify-between", className)}
+          className={cn("w-[155px] sm:w-[200px] min-w-0 justify-between", className)}
         >
-          <Store className="mr-2 h-4 w-4" />
-          {currentStore?.label}
+          <Store className="mr-2 h-4 w-4 shrink-0" />
+          <span className="truncate">{currentStore?.label}</span>
           <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[200px] p-0">
+      <PopoverContent className="w-[220px] p-0" align="start">
         <Command>
           <CommandList>
             <CommandInput placeholder="Search store..." />

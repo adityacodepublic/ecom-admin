@@ -49,9 +49,9 @@ export const SettingsModal = ({
   className?: string;
   children: ReactNode;
 }) => (
-  <Modal title={title} description="" isOpen={isOpen} onClose={onClose} className={cn("max-h-[90vh] overflow-y-auto sm:max-w-lg", className)}>
-    <div className="space-y-5">
-      <div className="flex flex-col gap-7">{children}</div>
+  <Modal title={title} description="" isOpen={isOpen} onClose={onClose} className={cn("max-h-[85dvh] overflow-y-auto overflow-x-hidden sm:max-w-lg", className)}>
+    <div className="min-w-0 space-y-5">
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-6">{children}</div>
       {error && <p className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" disabled={loading} onClick={onClose}>

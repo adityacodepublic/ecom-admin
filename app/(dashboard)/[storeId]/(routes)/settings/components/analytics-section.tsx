@@ -77,9 +77,9 @@ const Step = ({
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="flex w-full items-center justify-between gap-2 p-4 text-left"
+      className="flex w-full items-center justify-between gap-2 p-3 text-left sm:p-4"
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         {completed ? (
           <span
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"
@@ -92,14 +92,14 @@ const Step = ({
             {n}
           </span>
         )}
-        <h4 className="truncate text-sm font-medium">{title}</h4>
+        <h4 className="min-w-0 text-sm font-medium leading-snug">{title}</h4>
         {optional && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Optional</span>}
       </div>
       <ChevronDown
         className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
       />
     </button>
-    {open && <div className="space-y-3 px-4 pb-4">{children}</div>}
+    {open && <div className="space-y-3 px-3 pb-3 sm:px-4 sm:pb-4">{children}</div>}
   </section>
 );
 
