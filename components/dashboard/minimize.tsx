@@ -73,6 +73,13 @@ const useMinimize = () => {
   return c;
 };
 
+/** Renders a section header/block only while at least one of its card `ids` is not minimized. */
+export const VisibleWhenAny = ({ ids, children }: { ids: readonly string[]; children: React.ReactNode }) => {
+  const { isHidden } = useMinimize();
+  if (ids.length > 0 && ids.every((id) => isHidden(id))) return null;
+  return <>{children}</>;
+};
+
 /** One dashboard card that can be minimized. It adds no box of its own (display: contents), so the grid is unchanged. */
 export const Minimizable = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => {
   const { isHidden, minimize, justRestored, settle } = useMinimize();

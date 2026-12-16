@@ -6,6 +6,7 @@ import { PAIR_GRID, THREE_GRID } from "@/lib/dashboard-grids";
 import { REFRESH_EVERY_HOURS, type Breakdown, type DeviceRow, type VisitorData, type VisitorInsights } from "@/lib/clarity-insights";
 
 import { dashCard, Empty, InsightCard, MinimizableGrid, plural, StatCard } from "./cards";
+import { VisibleWhenAny } from "./minimize";
 import { WorldMap } from "./world-map";
 
 const n = (v: number) => Math.round(v).toLocaleString("en-IN");
@@ -97,7 +98,10 @@ export async function ClarityVisitors({ storeId, data }: { storeId: string; data
   const d = v.data;
   const sourceLabel = v.source === "ga4" ? "Google Analytics" : "Clarity";
   const otherSource = v.availableSources.find((s) => s !== v.source);
-  return (
+  const cardIds = d
+    ? ["v-sessions", "v-pages", "v-top-source", ...(d.pages ? ["v-top-pages"] : []), "v-sources", "v-devices", "v-countries"]
+    : [];
+  const header = (
     <>
       <h3 className="pt-2 text-lg font-semibold">Visitors</h3>
       <p className="-mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -113,6 +117,11 @@ export async function ClarityVisitors({ storeId, data }: { storeId: string; data
         )}
         {open}
       </p>
+    </>
+  );
+  return (
+    <>
+      {d ? <VisibleWhenAny ids={cardIds}>{header}</VisibleWhenAny> : header}
       {v.error && (
         <p className="text-xs text-destructive">
           {d ? "Could not refresh: " : ""}
