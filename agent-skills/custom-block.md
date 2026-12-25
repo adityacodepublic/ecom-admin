@@ -10,7 +10,7 @@ Boundary: this skill is for page blocks, not the global navbar or footer (`{{BAS
 2. Read the current page layout (`GET {{BASE}}/page-layouts/{page}`) and existing categories (`GET {{BASE}}/categories?page=1&pageSize=100`).
 3. Test your `queries` first with `GET {{BASE}}/page-layouts/data?queries=...` (runs at once in both modes).
 4. Place `html`, `queries`, `fields`, `props`, `height`, and `title` inside `settings`, never at the top level of the block.
-5. When editing an existing custom block, preserve the owner's `settings.props` unless the user asked to change content values.
+5. When editing an existing custom block, preserve the owner's `settings.props` unless the user asked to change content values — and if the user asks to change a hardcoded value in `html` that they may want to edit again later, promote it into `settings.fields` + `settings.props`.
 
 ## Endpoints
 
@@ -64,7 +64,9 @@ STORE_DATA
 
 ## Editable props (`settings.fields` and `settings.props`)
 
-Define `fields` + initial `props` whenever a block has content a store owner may later want to edit without touching HTML (headings, hero/gallery images, links, colors, toggles, FAQs, testimonials). When `fields` is non-empty, the Admin UI shows the generated form at the top and collapses `html` under **Advanced: Code & schema**.
+Always think ahead when creating a custom block: define `fields` + initial `props` for every piece of content the store owner might want to update in the future without touching HTML (headings, copy, hero/gallery images, buttons/links, colors, toggles, specs, FAQs, testimonials, repeating cards). Do not hardcode editable content in `html` when it belongs in a form field. When `fields` is non-empty, the Admin UI shows the generated form at the top and collapses `html` under **Advanced: Code & schema**.
+
+When editing an existing block from the user's instructions, pay attention to any content they ask you to change (especially values they are likely to tweak again and again). If that value is currently hardcoded in `html` and can cleanly be represented as a form field, move it into `settings.fields` + `settings.props` and read it via `STORE_DATA.props` so the owner can edit it directly in the Admin UI next time without needing an agent.
 
 - Every key in `fields`, `itemFields`, and `props` must match `^[A-Za-z_][A-Za-z0-9_]{0,31}$`. Keys must be unique within `fields` and within each `list`'s `itemFields`.
 - Always guard prop reads in JS (`const p = STORE_DATA.props || {};`) in case a store owner clears a field, and HTML-escape owner-entered strings before inserting into `innerHTML` (or use `textContent`).
