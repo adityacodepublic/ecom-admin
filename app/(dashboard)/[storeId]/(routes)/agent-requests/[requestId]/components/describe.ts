@@ -55,7 +55,7 @@ function plain(v: unknown): string {
   if (typeof v === "string") return v === "" ? "(empty)" : clip(v);
   if (typeof v === "number") return String(v);
   if (Array.isArray(v)) return `${v.length} item${v.length === 1 ? "" : "s"}`;
-  return "see details below";
+  return "See technical details";
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -99,7 +99,8 @@ export function summarize(r: RequestLike, lookups: Lookups = {}): Summary {
     if (typeof body.paymentStatus === "string") parts.push(`payment status to ${body.paymentStatus.replace(/_/g, " ").toLowerCase()}`);
     title = parts.length ? `Change order ${ref} ${parts.join(" and ")}` : `Update order ${ref}`;
   } else if (r.method === "POST") {
-    title = `Create a ${noun}`;
+    const newName = typeof body.name === "string" ? body.name.trim() : "";
+    title = newName ? `Create ${noun} ${quote(clip(newName, 60))}` : `Create a ${noun}`;
   } else if (r.method === "DELETE") {
     title = `Delete ${noun} ${named(id, lookups.targetName)}`.trim();
   } else {

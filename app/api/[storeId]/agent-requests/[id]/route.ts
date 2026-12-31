@@ -40,7 +40,12 @@ export async function POST(req: Request, { params }: Ctx) {
     const out = await decideRequest(storeId, o.userId, id, body.decision);
     if (!out.ok) return fail(out.status, out.error);
     const r = out.request;
-    return send({ id: r.id, status: r.status, ...(r.result ? { result: r.result } : {}) });
+    return send({
+      id: r.id,
+      status: r.status,
+      ...(r.decidedAt ? { decidedAt: r.decidedAt } : {}),
+      ...(r.result ? { result: r.result } : {}),
+    });
   } catch (error) {
     console.log("[AGENT_REQUEST_POST]", error);
     return fail(500, "Something went wrong");
